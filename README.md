@@ -2,7 +2,7 @@
 
 **An endless cave lit by ten living paintings. None of them is a video.**
 
-[Walk in](https://shubhamcodess.github.io/ZenCave/)
+[Walk in](https://shubhamcodess.github.io/zencave/)
 
 ![A stone cave with a small fire on the floor and a glowing painting of a night camp on the wall](docs/cave.jpg)
 
