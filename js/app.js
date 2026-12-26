@@ -11,10 +11,10 @@ let look=[0,0],lookGoal=[0,0],spotOn=0,spotAt=null,push=0,cutting=false,talking=
 const keys=new Set(),say=t=>{$('say').textContent=t},wait=ms=>new Promise(r=>setTimeout(r,ms));
 
 /* ---------- fetching ---------- */
-const base=new URL('.',document.baseURI).href,got={},need=['look/grain.jpg','look/scratches.webp'];let first=0;
+const base=new URL('.',document.baseURI).href,at=n=>base+n+(MARK[n]?'?'+MARK[n]:''),got={},need=['look/grain.jpg','look/scratches.webp'];let first=0;
 const progress=()=>{if(ready)return;let a=0,b=0;for(const k of need){b+=SIZES[k];a+=Math.min(got[k]||0,SIZES[k])}const v=b?a/b:0;arrived=v;root.style.setProperty('--near',v.toFixed(3));$('gate').setAttribute('aria-busy','true')};let arrived=0;
 // every file gets three tries before it counts as lost
-async function bytes(name){for(let n=0;;n++)try{const r=await fetch(base+name);if(!r.ok)throw Error(name+' '+r.status);if(!r.body||ready)return new Uint8Array(await r.arrayBuffer());const rd=r.body.getReader(),out=[];let k=0;for(;;){const{done,value}=await rd.read();if(done)break;out.push(value);k+=value.length;got[name]=k;progress()}const b=new Uint8Array(k);let o=0;for(const c of out){b.set(c,o);o+=c.length}return b}catch(e){if(n===2)throw e;await wait(700*3**n)}}
+async function bytes(name){for(let n=0;;n++)try{const r=await fetch(at(name));if(!r.ok)throw Error(name+' '+r.status);if(!r.body||ready)return new Uint8Array(await r.arrayBuffer());const rd=r.body.getReader(),out=[];let k=0;for(;;){const{done,value}=await rd.read();if(done)break;out.push(value);k+=value.length;got[name]=k;progress()}const b=new Uint8Array(k);let o=0;for(const c of out){b.set(c,o);o+=c.length}return b}catch(e){if(n===2)throw e;await wait(700*3**n)}}
 // pictures are unpacked off the main thread where the browser can
 const picture=async name=>{const b=new Blob([await bytes(name)],{type:name.endsWith('webp')?'image/webp':'image/jpeg'});if(window.createImageBitmap)try{return await createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none'})}catch{}
   const url=URL.createObjectURL(b),im=new Image();im.src=url;await im.decode();URL.revokeObjectURL(url);return im};
@@ -22,8 +22,8 @@ const picture=async name=>{const b=new Blob([await bytes(name)],{type:name.endsW
 /* ---------- the easel: a worker that opens paintings and rooms ---------- */
 const P=PLACES.map(()=>({state:'asleep',glow:null,la:null,busy:0,since:9,spare:null,tries:0}));
 let hand=null;
-function easel(){const local=async()=>{const pending=[];hand=m=>pending.push(m);const add=s=>new Promise((y,n)=>{const e=document.createElement('script');e.src=s;e.onload=y;e.onerror=n;document.head.append(e)});await add('js/paintings.js');await add('js/slots.js');await add('js/easel.js');const h=Easel(m=>queueMicrotask(()=>heard(m)),Paintings,Slots,base);hand=h;pending.forEach(h)};
-  try{const w=new Worker('js/easel.js');let alive=false;w.onmessage=e=>{alive=true;heard(e.data)};w.onerror=e=>{e.preventDefault?.();if(!alive){w.terminate();local().then(()=>{P.forEach((p,i)=>{if(p.state==='waking')hand({do:'wake',i,key:PLACES[i].key})});for(const b in asked)hand({do:'room',b:+b})}).catch(()=>{})}};w.postMessage({base});hand=m=>w.postMessage(m,m.out?[m.out.buffer]:[])}catch{local()}}
+function easel(){const local=async()=>{const pending=[];hand=m=>pending.push(m);const add=s=>new Promise((y,n)=>{const e=document.createElement('script');e.src=s;e.onload=y;e.onerror=n;document.head.append(e)});await add('js/paintings.js?c8052466');await add('js/slots.js?43776dd6');await add('js/easel.js?ca9c1da5');const h=Easel(m=>queueMicrotask(()=>heard(m)),Paintings,Slots,base,MARK);hand=h;pending.forEach(h)};
+  try{const w=new Worker('js/easel.js?ca9c1da5');let alive=false;w.onmessage=e=>{alive=true;heard(e.data)};w.onerror=e=>{e.preventDefault?.();if(!alive){w.terminate();local().then(()=>{P.forEach((p,i)=>{if(p.state==='waking')hand({do:'wake',i,key:PLACES[i].key})});for(const b in asked)hand({do:'room',b:+b})}).catch(()=>{})}};w.postMessage({base,mark:MARK});hand=m=>w.postMessage(m,m.out?[m.out.buffer]:[])}catch{local()}}
 function heard(m){
   if(m.is==='room'){asked[m.b]?.[0](m);delete asked[m.b];return}if(m.is==='noroom'){asked[m.b]?.[1](Error(m.why));delete asked[m.b];return}
   const p=P[m.i];
@@ -128,7 +128,7 @@ let restAt=null;async function home(){if(cutting||coming||!lightOn)return;if(foc
   if(!lightOn){say('Zen Cave');$('enter').focus({preventScroll:true});tend()}}
 $('home').onclick=home;
 function note(e){const g=E[e.k],c=CELLS[e.k],m=$('nmark'),h=92,w=c[2]/c[3]*h;F.stop();push=0;keys.clear();$('nname').textContent=g.name;$('ntext').textContent=g.text;$('nopen').href=g.url;$('nopen').setAttribute('aria-label','Open '+g.name+' in a new tab');
-  for(const p of['maskImage','webkitMaskImage'])m.style[p]='url(look/scratches.webp)';const s=Math.min(1,320/w);m.style.height=h*s+'px';m.style.width=w*s+'px';for(const p of['maskSize','webkitMaskSize'])m.style[p]=w*s/c[2]+'px '+h*s/c[3]+'px';for(const p of['maskPosition','webkitMaskPosition'])m.style[p]=-c[0]*w*s/c[2]+'px '+-c[1]*h*s/c[3]+'px';
+  for(const p of['maskImage','webkitMaskImage'])m.style[p]=`url(${at('look/scratches.webp')})`;const s=Math.min(1,320/w);m.style.height=h*s+'px';m.style.width=w*s+'px';for(const p of['maskSize','webkitMaskSize'])m.style[p]=w*s/c[2]+'px '+h*s/c[3]+'px';for(const p of['maskPosition','webkitMaskPosition'])m.style[p]=-c[0]*w*s/c[2]+'px '+-c[1]*h*s/c[3]+'px';
   $('note').hidden=false;$('nname').focus({preventScroll:true});snd?.tap?.()}
 function shutNote(focus=true){if($('note').hidden)return;$('note').hidden=true;if(focus)root.focus?.()}
 $('nleave').onclick=()=>shutNote();$('nopen').onclick=()=>setTimeout(()=>shutNote(false),50);

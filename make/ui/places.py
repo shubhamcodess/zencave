@@ -33,5 +33,5 @@ s+='const EGGS = [\n'+',\n'.join(json.dumps(dict(k=k,kind=t,name=n,text=x,url=u)
 S={}
 for f in('room','paint','look','gate'):
     for n in sorted(os.listdir(D+'../'+f)):S[f+'/'+n]=os.path.getsize(D+'../'+f+'/'+n)
-s+='const SIZES = '+json.dumps(S,separators=(',',':'))+';\nif(typeof module!=="undefined")module.exports=PLACES;\n'
+s+='const SIZES = '+json.dumps(S,separators=(',',':'))+';\n// a mark on a file\'s address, so that a browser never mixes old files with new ones; filled in when the site is laid out\nconst MARK = {};\nif(typeof module!=="undefined")module.exports=PLACES;\n'
 open(D+'../js/places.js','w').write(s)

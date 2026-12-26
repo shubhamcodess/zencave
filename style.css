@@ -1,5 +1,5 @@
-@font-face{font-family:"Cave Letters";src:url(look/fell.woff2) format("woff2");font-display:swap}
-@font-face{font-family:"Cave Letters";font-style:italic;src:url(look/fell-italic.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Cave Letters";src:url(look/fell.woff2?d634e) format("woff2");font-display:swap}
+@font-face{font-family:"Cave Letters";font-style:italic;src:url(look/fell-italic.woff2?c6768) format("woff2");font-display:swap}
 :root{color-scheme:dark;--glow:#d79a5a;--ink:#24160b;--soft:#4a3219;--chalk:#eadfca;--face:"Cave Letters","Iowan Old Style",Georgia,serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
@@ -14,27 +14,27 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 /* a flat stone you can press */
-.stone{position:relative;min-height:48px;min-width:132px;padding:4px 24px 6px;font-size:18px;line-height:1.1;color:#f3e8d2;text-shadow:0 -1px 0 #0009,0 1px 0 #fff2;background:url(look/slab.webp) 50%/100% 100% no-repeat;filter:drop-shadow(0 3px 4px #0008);transition:transform .15s,filter .2s}
+.stone{position:relative;min-height:48px;min-width:132px;padding:4px 24px 6px;font-size:18px;line-height:1.1;color:#f3e8d2;text-shadow:0 -1px 0 #0009,0 1px 0 #fff2;background:url(look/slab.webp?9c9fa) 50%/100% 100% no-repeat;filter:drop-shadow(0 3px 4px #0008);transition:transform .15s,filter .2s}
 .stone:hover{filter:drop-shadow(0 4px 6px #0009) brightness(1.18)}.stone:active{transform:translateY(2px);filter:drop-shadow(0 1px 1px #0009)}
 .stone:focus-visible{border-radius:22px;outline-offset:2px}
 
 /* the mouth of the cave */
 #gate{position:fixed;inset:0;z-index:0;display:grid;place-items:center;text-align:center;overflow:hidden;pointer-events:none}
 #dusk{position:absolute;inset:0;isolation:isolate;transition:opacity .9s}
-#dusk i{position:absolute;inset:0;background:url(gate/wide-sky.webp) var(--gx,50%) 50%/cover no-repeat;transform:scale(1.035)}
-#dusk .fire{background-image:url(gate/wide-fire.webp);mix-blend-mode:screen;opacity:calc(.35 + .65*var(--near,0));transition:opacity 1.2s;animation:breathe 5.3s ease-in-out infinite}
+#dusk i{position:absolute;inset:0;background:url(gate/wide-sky.webp?b5cbc) var(--gx,50%) 50%/cover no-repeat;transform:scale(1.035)}
+#dusk .fire{background-image:url(gate/wide-fire.webp?6205b);mix-blend-mode:screen;opacity:calc(.35 + .65*var(--near,0));transition:opacity 1.2s;animation:breathe 5.3s ease-in-out infinite}
 @keyframes breathe{0%,100%{filter:brightness(1)}31%{filter:brightness(1.10)}47%{filter:brightness(.97)}72%{filter:brightness(1.07)}}
-@media(max-aspect-ratio:92/100){#dusk .sky{background-image:url(gate/tall-sky.webp)}#dusk .fire{background-image:url(gate/tall-fire.webp)}}
+@media(max-aspect-ratio:92/100){#dusk .sky{background-image:url(gate/tall-sky.webp?68171)}#dusk .fire{background-image:url(gate/tall-fire.webp?11903)}}
 .drawn #dusk{opacity:0}
 .door{position:absolute;left:50%;top:50%;width:min(92vw,560px);translate:-50% -50%;display:flex;flex-direction:column;align-items:center;transition:opacity .9s,transform 2.4s cubic-bezier(.4,0,.9,.6),filter 1.6s}
 h1{margin:0;display:flex;flex-direction:column;align-items:center;font:inherit}
 .mark,.word{display:block;background:no-repeat 50%/contain;filter:drop-shadow(0 1px 1px #000a) drop-shadow(0 0 18px #000a)}
-.mark{position:relative;width:clamp(92px,17vh,150px);aspect-ratio:675/610;background-image:url(look/mark.webp)}
+.mark{position:relative;width:clamp(92px,17vh,150px);aspect-ratio:675/610;background-image:url(look/mark.webp?7ba0e)}
 .mark::after{content:"";position:absolute;left:48.4%;top:88%;width:11%;aspect-ratio:1.12;translate:-50% -50%;border-radius:47% 53% 50% 50%/52% 48% 54% 46%;background:radial-gradient(closest-side,#fff1cf,#ffc061 62%,#ff9d3a);box-shadow:0 0 14px 3px #ff9a3a99,0 0 46px 14px #ff7a1a55;opacity:calc(.25 + .75*var(--near,0));scale:calc(.55 + .45*var(--near,0));transition:opacity 1s,scale 1s;animation:breathe 3.7s ease-in-out infinite}
-.word{width:min(clamp(208px,38vh,320px),68vw);aspect-ratio:960/144;margin-top:clamp(12px,2.4vh,22px);background-image:url(look/word.webp)}
+.word{width:min(clamp(208px,38vh,320px),68vw);aspect-ratio:960/144;margin-top:clamp(12px,2.4vh,22px);background-image:url(look/word.webp?95966)}
 #lead{margin:clamp(9px,1.8vh,16px) 0 0;color:#f0e2c8;font-size:clamp(18px,2.7vh,23px);font-style:italic;line-height:1.25;text-shadow:0 0 3px #000c,0 1px 10px #000d,0 0 30px #000a;text-wrap:balance}
 #enter{position:relative;margin-top:clamp(16px,4.4vh,40px);min-height:54px;padding:9px 34px 12px;font-size:clamp(23px,3.4vh,29px);line-height:1.15;color:#ffe9c4;text-shadow:0 0 4px #000d,0 1px 14px #000,0 0 26px #ff8a2a88;pointer-events:auto;transition:opacity 1.2s,color .3s,text-shadow .3s}
-#enter::after{content:"";position:absolute;left:18px;right:18px;bottom:3px;height:9px;background:#ffd9a0;-webkit-mask:url(look/line.webp) 0 50%/100% 100% no-repeat;mask:url(look/line.webp) 0 50%/100% 100% no-repeat;opacity:.62;clip-path:inset(0 0 0 0);transition:clip-path .7s,opacity .3s}
+#enter::after{content:"";position:absolute;left:18px;right:18px;bottom:3px;height:9px;background:#ffd9a0;-webkit-mask:url(look/line.webp?3541d) 0 50%/100% 100% no-repeat;mask:url(look/line.webp?3541d) 0 50%/100% 100% no-repeat;opacity:.62;clip-path:inset(0 0 0 0);transition:clip-path .7s,opacity .3s}
 #enter:hover,#enter:focus-visible{color:#fff6e2;text-shadow:0 0 4px #000d,0 1px 14px #000,0 0 22px #ff9a3acc}#enter:hover::after,#enter:focus-visible::after{opacity:1}
 #enter:focus-visible{outline:none}#enter:focus-visible::before,#enter:focus-visible span::before{content:"";position:absolute;top:50%;left:12px;width:7px;height:7px;translate:0 -30%;border-radius:50% 46% 54% 48%;background:#ffc061;box-shadow:0 0 10px 2px #ff9a3a99}#enter:focus-visible span::before{left:auto;right:12px}
 #enter:disabled{opacity:0;cursor:default;pointer-events:none}#enter:disabled::after{clip-path:inset(0 50% 0 50%)}
@@ -49,15 +49,15 @@ h1{margin:0;display:flex;flex-direction:column;align-items:center;font:inherit}
 /* chalk marks at the edges */
 #tools{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;gap:2px;transition:opacity .6s}
 #tools button{width:46px;height:46px;opacity:.78;transition:opacity .2s}#tools button:hover{opacity:1}
-#tools svg,#marks svg{display:block;fill:none;stroke:var(--chalk);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:url(#rough) drop-shadow(0 0 3px #000) drop-shadow(0 0 7px #000a);-webkit-mask:url(look/rub.webp) 0 0/110px;mask:url(look/rub.webp) 0 0/110px}
+#tools svg,#marks svg{display:block;fill:none;stroke:var(--chalk);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:url(#rough) drop-shadow(0 0 3px #000) drop-shadow(0 0 7px #000a);-webkit-mask:url(look/rub.webp?54f80) 0 0/110px;mask:url(look/rub.webp?54f80) 0 0/110px}
 #tools svg{width:44px;height:44px;margin:auto}
 /* the bell, and the pebble on its cord: higher is louder */
 #vol{position:relative;transition:opacity .4s}
 #volume{--v:.75;position:absolute;left:50%;top:44px;width:48px;height:176px;margin-left:-24px;touch-action:none;cursor:grab;opacity:0;visibility:hidden;clip-path:inset(0 -20px 100% -20px);transition:opacity .25s,clip-path .45s cubic-bezier(.3,.8,.4,1),visibility 0s .45s}
 #vol.open #volume{opacity:1;visibility:visible;clip-path:inset(-6px -20px -10px -20px);transition-delay:0s}
-#volume i{position:absolute;left:50%;top:4px;bottom:4px;width:12px;margin-left:-6px;background:var(--chalk);-webkit-mask:url(look/cord.webp) 50% 0/100% 100% no-repeat;mask:url(look/cord.webp) 50% 0/100% 100% no-repeat;opacity:.36;filter:drop-shadow(0 0 3px #000)}
+#volume i{position:absolute;left:50%;top:4px;bottom:4px;width:12px;margin-left:-6px;background:var(--chalk);-webkit-mask:url(look/cord.webp?97b20) 50% 0/100% 100% no-repeat;mask:url(look/cord.webp?97b20) 50% 0/100% 100% no-repeat;opacity:.36;filter:drop-shadow(0 0 3px #000)}
 #volume .lit_{background:#ffb457;opacity:.95;clip-path:inset(calc((100% - 24px)*(1 - var(--v)) + 12px) 0 0 0)}
-#volume b{position:absolute;left:50%;top:calc(16px + (100% - 32px)*(1 - var(--v)));width:38px;height:31px;translate:-50% -50%;background:url(look/pebble.webp) 50%/contain no-repeat;filter:drop-shadow(0 3px 4px #000b);transition:scale .2s,filter .2s}
+#volume b{position:absolute;left:50%;top:calc(16px + (100% - 32px)*(1 - var(--v)));width:38px;height:31px;translate:-50% -50%;background:url(look/pebble.webp?72426) 50%/contain no-repeat;filter:drop-shadow(0 3px 4px #000b);transition:scale .2s,filter .2s}
 #volume:hover b,#volume.held b{scale:1.1;filter:drop-shadow(0 4px 6px #000b) brightness(1.2)}#volume.held{cursor:grabbing}#volume:focus-visible{outline-offset:-2px;border-radius:22px}
 #vol.quiet .lit_{opacity:.4}
 [aria-pressed=true] .off,[aria-pressed=false] .on{display:none}
@@ -76,8 +76,8 @@ h1{margin:0;display:flex;flex-direction:column;align-items:center;font:inherit}
 
 /* the scroll: rough paper hung from a branch, the rest of it still rolled */
 #scroll,#tale{--w:404px;--h:0px;--t:1.2s;position:fixed;top:50%;right:max(clamp(10px,3vw,56px),env(safe-area-inset-right));width:var(--w);translate:0 -50%;filter:drop-shadow(0 14px 22px #000a);color:var(--ink)}
-.sheet{position:relative;height:var(--h);overflow:hidden;transition:height var(--t) cubic-bezier(.3,.7,.2,1);background:url(look/paper.webp) 50% 0/100% auto no-repeat}
-.sheet::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--glow),transparent 70%);mix-blend-mode:soft-light;opacity:.55;pointer-events:none;-webkit-mask:url(look/paper.webp) 50% 0/100% auto no-repeat;mask:url(look/paper.webp) 50% 0/100% auto no-repeat}
+.sheet{position:relative;height:var(--h);overflow:hidden;transition:height var(--t) cubic-bezier(.3,.7,.2,1);background:url(look/paper.webp?368c6) 50% 0/100% auto no-repeat}
+.sheet::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--glow),transparent 70%);mix-blend-mode:soft-light;opacity:.55;pointer-events:none;-webkit-mask:url(look/paper.webp?368c6) 50% 0/100% auto no-repeat;mask:url(look/paper.webp?368c6) 50% 0/100% auto no-repeat}
 .words{position:relative;padding:44px 48px 40px;max-height:min(calc(100vh - 40px),808px);max-height:min(calc(100dvh - 40px),808px);overflow-y:auto;scrollbar-width:none}.words::-webkit-scrollbar{display:none}
 .twig,.roll{position:absolute;display:block;pointer-events:none;height:auto}
 .twig{left:-4.500%;width:109%;top:-26px}.roll{left:-1.500%;width:103%;top:calc(var(--h) - 24px);transition:top var(--t) cubic-bezier(.3,.7,.2,1)}
@@ -86,13 +86,13 @@ h2{font:400 33px/1.05 var(--face);margin:0 0 3px;outline:0;text-wrap:balance}
 #about{margin:0 0 8px;line-height:1.35}
 .ctl{--v:.5;position:relative;margin:0 -8px;padding:7px 8px 0 50px;height:64px;border-radius:10px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
 .ctl.held{cursor:grabbing}.ctl:focus-visible{outline-color:var(--ink);outline-offset:-1px}
-.ctl svg{position:absolute;left:4px;top:13px;width:38px;height:38px;fill:none;stroke:#24160b;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;filter:url(#rough);-webkit-mask:url(look/rub.webp) 0 0/110px;mask:url(look/rub.webp) 0 0/110px}
+.ctl svg{position:absolute;left:4px;top:13px;width:38px;height:38px;fill:none;stroke:#24160b;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;filter:url(#rough);-webkit-mask:url(look/rub.webp?54f80) 0 0/110px;mask:url(look/rub.webp?54f80) 0 0/110px}
 .ctl .l{display:flex;justify-content:space-between;align-items:baseline;gap:12px;line-height:1.2}
 .ctl b{font-weight:400;font-size:19px}.ctl .l span{color:var(--soft);font-style:italic}
 .line{position:relative;height:30px}
-.line i,.line::before{content:"";position:absolute;inset:7px 0 8px;background:url(look/line.webp) 50%/100% 100% no-repeat;opacity:.34}
+.line i,.line::before{content:"";position:absolute;inset:7px 0 8px;background:url(look/line.webp?3541d) 50%/100% 100% no-repeat;opacity:.34}
 .line i{opacity:1;clip-path:inset(0 calc((1 - var(--v))*(100% - 30px) + 15px) 0 0)}
-.line u{position:absolute;top:0;left:calc(var(--v)*(100% - 37px));width:37px;height:30px;background:url(look/pebble.webp) 50%/contain no-repeat;filter:drop-shadow(0 2px 2px #2a160a99);transition:scale .15s}
+.line u{position:absolute;top:0;left:calc(var(--v)*(100% - 37px));width:37px;height:30px;background:url(look/pebble.webp?72426) 50%/contain no-repeat;filter:drop-shadow(0 2px 2px #2a160a99);transition:scale .15s}
 .held .line u,.ctl:hover .line u{scale:1.1}
 #lost p{margin:14px 0}
 .foot{display:flex;justify-content:space-between;gap:8px;margin:12px -8px 0}.foot .stone{flex:1;min-width:0;padding-inline:10px}
@@ -123,7 +123,7 @@ h2{font:400 33px/1.05 var(--face);margin:0 0 3px;outline:0;text-wrap:balance}
 .up #tale{bottom:auto;top:50%;translate:-50% -50%}.up #tale .words{padding:34px 34px 36px;max-height:86vh;max-height:86dvh}.up #tale h2{font-size:31px}
 
 /* a scrap of paper: what a scratch on the wall says when you press it */
-#note{position:fixed;left:50%;top:50%;translate:-50% -50%;z-index:4;width:min(400px,92vw);padding:34px 40px 30px;color:var(--ink);background:url(look/scrap.webp) 50%/100% 100% no-repeat;filter:drop-shadow(0 14px 22px #000b);animation:put .28s ease-out}
+#note{position:fixed;left:50%;top:50%;translate:-50% -50%;z-index:4;width:min(400px,92vw);padding:34px 40px 30px;color:var(--ink);background:url(look/scrap.webp?2e297) 50%/100% 100% no-repeat;filter:drop-shadow(0 14px 22px #000b);animation:put .28s ease-out}
 @keyframes put{from{opacity:0;transform:translateY(14px) rotate(-1.2deg)}}
 #nmark{height:92px;margin:0 0 4px;background-repeat:no-repeat;background-color:#24160b;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-mode:luminance;mask-mode:luminance}
 #note p{margin:2px 0 4px;line-height:1.32}#note .foot{margin-top:14px}
@@ -136,4 +136,4 @@ a.stone{display:flex;align-items:center;justify-content:center;text-decoration:n
 @media(max-height:480px){#tale .words{max-height:calc(100dvh - 40px)}#note{padding:22px 34px 20px}#nmark{zoom:.7}}
 
 /* the way back out: found on the stone, or by keyboard */
-#home{position:fixed;left:18px;bottom:18px;width:54px;height:54px;opacity:0;pointer-events:none}#home i{display:block;width:44px;height:40px;margin:7px 5px;background:url(look/mark.webp) 50%/contain no-repeat}.in #home:focus-visible{opacity:1}body:not(.in) #home{visibility:hidden}
+#home{position:fixed;left:18px;bottom:18px;width:54px;height:54px;opacity:0;pointer-events:none}#home i{display:block;width:44px;height:40px;margin:7px 5px;background:url(look/mark.webp?7ba0e) 50%/contain no-repeat}.in #home:focus-visible{opacity:1}body:not(.in) #home{visibility:hidden}

@@ -309,16 +309,21 @@ function make(gl,places,o={}){
     for(const k in g){const q=g[k],{nx,ny}=q,v=new Float32Array(nx*ny*6),ix=new Uint32Array((nx-1)*(ny-1)*6);let o=0,c=0;
       for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const u=i/(nx-1),w=j/(ny-1),a=(u*2-1)*q.ax,b=q.ay[1]-w*(q.ay[1]-q.ay[0]),r=[0,1,2].map(e=>q.F[e]+q.R[e]*a+q.U[e]*b),l=Math.hypot(...r),t=q.d[j*nx+i]/l;v[o++]=q.E[0]+r[0]*t;v[o++]=q.E[1]+r[1]*t;v[o++]=q.E[2]+r[2]*t;v[o++]=u;v[o++]=w;v[o++]=q.m[j*nx+i]/255}
       for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const p=j*nx+i;ix[c++]=p;ix[c++]=p+nx;ix[c++]=p+1;ix[c++]=p+1;ix[c++]=p+nx;ix[c++]=p+nx+1}
-      G.nets[k]={q,v:buf(v),i:buf(ix,gl.ELEMENT_ARRAY_BUFFER),n:ix.length}}};
-  S.setGatePic=(k,sky,fire,hole)=>{if(!G){for(const q of[sky,fire,hole])q.close?.();return}const p=G.pics[k];if(p)for(const n in p)freeT(p[n]);const o={an:2,wrap:CL};G.pics[k]={sky:tex(sky,o),fire:tex(fire,{flat:1,wrap:CL}),hole:tex(hole,{flat:1,wrap:CL})}};
+      // where something near stands before something far, the net would stretch between them as you walk. Those pieces are left out, and what shows there is the same picture on a smooth sheet further back
+      const at=(p,a,b)=>{const m=Math.min(q.d[p],q.d[a],q.d[b]);return Math.max(q.d[p],q.d[a],q.d[b])-m>.08+m*.045};c=0;for(let e=0;e<ix.length;e+=3)if(!at(ix[e],ix[e+1],ix[e+2])){ix[c++]=ix[e];ix[c++]=ix[e+1];ix[c++]=ix[e+2]}const kept=c;
+      const soft=(s,f,r)=>{const t=new Float32Array(nx*ny),w=new Float32Array(nx*ny);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){let a=0,n=0;for(let e=-r;e<=r;e++){const v=s[j*nx+Math.min(nx-1,Math.max(0,i+e))];if(f)a=Math.max(a,v);else a+=v;n++}t[j*nx+i]=f?a:a/n}for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){let a=0,n=0;for(let e=-r;e<=r;e++){const v=t[Math.min(ny-1,Math.max(0,j+e))*nx+i];if(f)a=Math.max(a,v);else a+=v;n++}w[j*nx+i]=f?a:a/n}return w};
+      const far=soft(soft(soft(q.d,true,5),false,6),false,6),vb=new Float32Array(v);for(let p=0;p<nx*ny;p++){const s=(far[p]+.03)/q.d[p];for(let e=0;e<3;e++)vb[p*6+e]=q.E[e]+(v[p*6+e]-q.E[e])*s}
+      const all=new Uint32Array((nx-1)*(ny-1)*6);let g2=0;for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const p=j*nx+i;all[g2++]=p;all[g2++]=p+nx;all[g2++]=p+1;all[g2++]=p+1;all[g2++]=p+nx;all[g2++]=p+nx+1}
+      G.nets[k]={q,v:buf(v),i:buf(ix.subarray(0,kept),gl.ELEMENT_ARRAY_BUFFER),n:kept,vb:buf(vb),ib:buf(all,gl.ELEMENT_ARRAY_BUFFER),nb:all.length}}};
+  S.setGatePic=(k,sky,fire,hole)=>{if(!G){for(const q of[sky,fire,hole])q.close?.();return}const p=G.pics[k];if(p)for(const n in p)freeT(p[n]);G.pics[k]={sky:tex(sky,{flat:1,wrap:CL}),fire:tex(fire,{flat:1,wrap:CL}),hole:tex(hole,{flat:1,wrap:CL})}};
   S.gateHas=k=>!!(G&&G.pics[k]);
-  S.dropGate=()=>{if(!G)return;for(const k in G.nets){freeB(G.nets[k].v);freeB(G.nets[k].i)}for(const k in G.pics)for(const n in G.pics[k])freeT(G.pics[k][n]);freeB(G.motes);G=null};
+  S.dropGate=()=>{if(!G)return;for(const k in G.nets){for(const n of['v','i','vb','ib'])freeB(G.nets[k][n])}for(const k in G.pics)for(const n in G.pics[k])freeT(G.pics[k][n]);freeB(G.motes);G=null};
   // g: z0 where the first room begins on the row, sky, fire, breeze, layers [[name, how much]]. The passage itself is already drawn: the pictures leave it open
   function drawGate(g,H,t){const e=off(CAM.eye,-g.z0),V=M.look(e,off(CAM.at,-g.z0),CAM.up),VP=M.mul(PJ,V);gl.enable(gl.BLEND);gl.enable(gl.DEPTH_TEST);
     use(P.gate,()=>{const{u,a}=P.gate;gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform1f(u.uT,t);bind(4,grain||grey,u.tGrain);const L=g.layers.filter(([k,al])=>al>0&&G.nets[k]&&G.pics[k]);
       L.forEach(([k,al],i)=>{const n=G.nets[k],p=G.pics[k],q=L[i+1],Q=q&&G.nets[q[0]].q;gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform4f(u.uK,g.sky,g.fire,al,g.breeze);gl.uniform1f(u.uNear,i?1:0);bind(0,p.sky,u.tSky);bind(1,p.fire,u.tWarm);bind(2,p.hole,u.tHole);bind(3,q?G.pics[q[0]].hole:black,u.tNext);
         gl.uniform4f(u.uNA,...(q?[Q.ax,...Q.ay,q[1]]:[1,0,0,0]));if(q){gl.uniform3fv(u.uNE,Q.E);gl.uniform3fv(u.uNF,Q.F);gl.uniform3fv(u.uNR,Q.R);gl.uniform3fv(u.uNU,Q.U)}
-        gl.bindBuffer(gl.ARRAY_BUFFER,n.v);attr(a.aPos,3,24,0);attr(a.aUV,3,24,12);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,n.i);gl.drawElements(gl.TRIANGLES,n.n,gl.UNSIGNED_INT,0)})});
+        for(const[v,e,c]of[[n.vb,n.ib,n.nb],[n.v,n.i,n.n]]){gl.bindBuffer(gl.ARRAY_BUFFER,v);attr(a.aPos,3,24,0);attr(a.aUV,3,24,12);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,e);gl.drawElements(gl.TRIANGLES,c,gl.UNSIGNED_INT,0)}})});
     gl.disable(gl.DEPTH_TEST);gl.depthMask(false);
     if(grain&&g.mist>0)use(P.mist,()=>{const{u,a}=P.mist;gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform1f(u.uT,t);bind(0,grain,u.tGrain);gl.bindBuffer(gl.ARRAY_BUFFER,quad);attr(a.aPos,2,0,0);
       for(const z of[-5.9,-6.9,-8.0,-9.2]){const d=z-e[2];if(d<.25)continue;const n=Math.min(1,(d-.25)/1.6);gl.uniform1f(u.uOn,g.mist*n);gl.uniform4f(u.uAt,.4,-.95,z,7.);gl.uniform3f(u.uSky,.20*g.sky,.25*g.sky,.34*g.sky);const f=g.fire*(z>-7?.30:.16);gl.uniform3f(u.uFire,f,f*.44,f*.13);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}});

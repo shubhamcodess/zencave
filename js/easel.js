@@ -1,7 +1,7 @@
 /* Does the heavy lifting away from the page's own thread, so walking never waits: opens paintings, recolours their slots, and cuts rooms out of their files.
    Runs as a worker. If the browser gives no worker, the page runs the same code itself. */
-function Easel(post,P,Slots,base){
-  const live=[],get=async n=>{for(let t=0;;t++)try{const r=await fetch(base+n);if(!r.ok)throw Error(n+' '+r.status);return await r.arrayBuffer()}catch(e){if(t===2)throw e;await new Promise(y=>setTimeout(y,600*3**t))}};
+function Easel(post,P,Slots,base,mark={}){
+  const live=[],get=async n=>{for(let t=0;;t++)try{const r=await fetch(base+n+(mark[n]?'?'+mark[n]:''));if(!r.ok)throw Error(n+' '+r.status);return await r.arrayBuffer()}catch(e){if(t===2)throw e;await new Promise(y=>setTimeout(y,600*3**t))}};
   const inflate=async b=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
   const wake=async(i,key)=>{live[i]=null;const{j,raw}=await Slots.open(await get('paint/'+key+'.bin')),s=P[key](j,raw);live[i]=s;const la=s.la;s.la=null;post({is:'awake',i,W:j.W,H:j.H,la},[la.buffer])};
   // a room: its wall as a grid of distances from a wandering centre line, its floor, and the things lying in it
@@ -24,4 +24,4 @@ function Easel(post,P,Slots,base){
     else if(m.do==='room')room(m.b).catch(e=>post({is:'noroom',b:m.b,why:String(e&&e.message||e)}));
     else if(m.do==='sleep')live[m.i]=null;
     else if(m.do==='light'&&s){s.light(m.t,m.c);const out=m.out||new Uint8Array(262144);out.set(s.out);post({is:'lit',i:m.i,out,glow:s.glow.slice()},[out.buffer])}}}
-if(typeof importScripts==='function'){importScripts('paintings.js','slots.js');let h=null;onmessage=e=>{if(e.data.base){h=Easel((m,t)=>postMessage(m,t),Paintings,Slots,e.data.base)}else h(e.data)}}
+if(typeof importScripts==='function'){importScripts('paintings.js?c8052466','slots.js?43776dd6');let h=null;onmessage=e=>{if(e.data.base){h=Easel((m,t)=>postMessage(m,t),Paintings,Slots,e.data.base,e.data.mark)}else h(e.data)}}
