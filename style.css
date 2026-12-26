@@ -35,7 +35,8 @@ h1{margin:0;display:flex;flex-direction:column;align-items:center;font:inherit}
 #lead{margin:clamp(9px,1.8vh,16px) 0 0;color:#f0e2c8;font-size:clamp(18px,2.7vh,23px);font-style:italic;line-height:1.25;text-shadow:0 0 3px #000c,0 1px 10px #000d,0 0 30px #000a;text-wrap:balance}
 #enter{position:relative;margin-top:clamp(16px,4.4vh,40px);min-height:54px;padding:9px 34px 12px;font-size:clamp(23px,3.4vh,29px);line-height:1.15;color:#ffe9c4;text-shadow:0 0 4px #000d,0 1px 14px #000,0 0 26px #ff8a2a88;pointer-events:auto;transition:opacity 1.2s,color .3s,text-shadow .3s}
 #enter::after{content:"";position:absolute;left:18px;right:18px;bottom:3px;height:9px;background:#ffd9a0;-webkit-mask:url(look/line.webp) 0 50%/100% 100% no-repeat;mask:url(look/line.webp) 0 50%/100% 100% no-repeat;opacity:.62;clip-path:inset(0 0 0 0);transition:clip-path .7s,opacity .3s}
-#enter:hover,#enter:focus-visible{color:#fff6e2;text-shadow:0 0 4px #000d,0 1px 14px #000,0 0 22px #ff9a3acc}#enter:hover::after{opacity:1}
+#enter:hover,#enter:focus-visible{color:#fff6e2;text-shadow:0 0 4px #000d,0 1px 14px #000,0 0 22px #ff9a3acc}#enter:hover::after,#enter:focus-visible::after{opacity:1}
+#enter:focus-visible{outline:none}#enter:focus-visible::before,#enter:focus-visible span::before{content:"";position:absolute;top:50%;left:12px;width:7px;height:7px;translate:0 -30%;border-radius:50% 46% 54% 48%;background:#ffc061;box-shadow:0 0 10px 2px #ff9a3a99}#enter:focus-visible span::before{left:auto;right:12px}
 #enter:disabled{opacity:0;cursor:default;pointer-events:none}#enter:disabled::after{clip-path:inset(0 50% 0 50%)}
 #wait{position:absolute;top:100%;margin:-40px 0 0;min-height:27px;color:#e6d6b8;font-size:18px;max-width:30em;text-shadow:0 0 3px #000d,0 1px 10px #000;transition:opacity .6s}
 .failed #wait{position:static;margin:14px 0 0}
@@ -48,7 +49,7 @@ h1{margin:0;display:flex;flex-direction:column;align-items:center;font:inherit}
 /* chalk marks at the edges */
 #tools{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;gap:2px;transition:opacity .6s}
 #tools button{width:46px;height:46px;opacity:.78;transition:opacity .2s}#tools button:hover{opacity:1}
-#tools svg,#marks svg{display:block;fill:none;stroke:var(--chalk);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:url(#rough) drop-shadow(0 0 4px #000c);-webkit-mask:url(look/rub.webp) 0 0/110px;mask:url(look/rub.webp) 0 0/110px}
+#tools svg,#marks svg{display:block;fill:none;stroke:var(--chalk);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:url(#rough) drop-shadow(0 0 3px #000) drop-shadow(0 0 7px #000a);-webkit-mask:url(look/rub.webp) 0 0/110px;mask:url(look/rub.webp) 0 0/110px}
 #tools svg{width:44px;height:44px;margin:auto}
 /* the bell, and the pebble on its cord: higher is louder */
 #vol{position:relative;transition:opacity .4s}
