@@ -95,38 +95,28 @@ function fillScroll(i){const w=PLACES[i];$('name').textContent=w.name;$('by').te
     e.onkeydown=ev=>{const s={ArrowRight:.05,ArrowUp:.05,ArrowLeft:-.05,ArrowDown:-.05,PageUp:.2,PageDown:-.2}[ev.key];if(s)set(V[i][c.k]/max+s);else if(ev.key==='Home')set(0);else if(ev.key==='End')set(1);else return;ev.preventDefault();ev.stopPropagation()};
     show();return e}))}
 const unroll=(s,v)=>{if(v){s.hidden=false;const h=s.querySelector('.words').offsetHeight;s.getBoundingClientRect();s.style.setProperty('--h',h+'px')}else s.style.setProperty('--h','0px')};
-// the tale at the way in. Its row of dabs is the real thing in small: the dabs stay, the pots change
-let taleT=0,backTo=null;const dabs=$('dabs').firstChild;for(let i=0;i<24;i++)dabs.append(document.createElement('i'));
-const POTS=['#3a1a10','#5e2410','#8c3512','#b9501a','#dc7a2c','#f0a94c','#f8d58a','#f0a94c','#dc7a2c','#b9501a','#8c3512','#5e2410'];let dabOn=!calm.matches,inkOn=0;
-const pots=k=>{const a=k|0,f=k-a,h=(c,i)=>parseInt(c.slice(1+i*2,3+i*2),16);return[...dabs.children].forEach((e,i)=>{const p=POTS[((i-a)%12+12)%12],q=POTS[((i-a-1)%12+12)%12];e.style.background=`rgb(${[0,1,2].map(c=>Math.round(mix(h(p,c),h(q,c),f))).join(' ')})`})};pots(0);
-function tale(v){const t=$('tale');clearTimeout(taleT);if(v){if(talking)return;talking=true;backTo=document.activeElement;shutNote(false);F?.stop();push=0;keys.clear();count();t.style.setProperty('--h','0px');t.hidden=false;taleT=setTimeout(()=>{unroll(t,true);$('tname').focus({preventScroll:true})},60);taleLoop()}
+// the tale at the way in
+let taleT=0,backTo=null,inkOn=0;
+function tale(v){const t=$('tale');clearTimeout(taleT);if(v){if(talking)return;talking=true;backTo=document.activeElement;shutNote(false);F?.stop();push=0;keys.clear();t.style.setProperty('--h','0px');t.hidden=false;taleT=setTimeout(()=>{unroll(t,true);$('tname').focus({preventScroll:true})},60)}
   else if(talking){talking=false;inkOn=0;t.style.removeProperty('--ink');unroll(t,false);taleT=setTimeout(()=>{t.hidden=true},calm.matches?20:900);(backTo?.isConnected&&!backTo.hidden?backTo:$('abt')).focus?.({preventScroll:true})}}
-let potT=0,potAt=0;function taleLoop(now=performance.now()){if(!talking)return;requestAnimationFrame(taleLoop);const dt=Math.min(.1,(now-potAt)/1000||0);if(now-potAt<33)return;potAt=now;if(dabOn){potT+=dt*5;pots(potT)}
-  if(inkOn){inkOn=Math.max(0,inkOn-dt);const a=Math.min(1,inkOn);$('tale').style.setProperty('--ink',inkOn?`color-mix(in srgb,hsl(${Math.round(potT*24+now*.05)%360} 62% 27%) ${Math.round(a*100)}%,#24160b)`:'')}}
-$('dabs').onclick=()=>{dabOn=!dabOn;$('dabs').setAttribute('aria-pressed',dabOn);$('dabsay').textContent=dabOn?'Twenty-four dabs. Press them to hold the colours still.':'Held. The same twenty-four dabs, with nothing passing through.'};
+// its title is written in the same paint as the walls
+function inkLoop(){if(!inkOn)return;const now=performance.now(),a=Math.max(0,Math.min(1,(inkOn-now)/1000));if(!a||!talking){inkOn=0;$('tale').style.removeProperty('--ink');return}$('tale').style.setProperty('--ink',`color-mix(in srgb,hsl(${Math.round(now*.05)%360} 62% 27%) ${Math.round(a*100)}%,#24160b)`);requestAnimationFrame(inkLoop)}
 $('ask').onclick=$('abt').onclick=()=>tale(true);$('shut').onclick=()=>tale(false);
-$('ink').onclick=()=>{inkOn=9;find('ink')};
-let snuffed=false;$('burn').onclick=()=>{snuffed=!snuffed;$('singed').hidden=!snuffed;find('burn');const t=$('tale');t.style.setProperty('--h',t.querySelector('.words').offsetHeight+'px');say(snuffed?'The torches are out.':'The torches are lit.')};
+$('ink').onclick=()=>{const was=inkOn;inkOn=performance.now()+9000;if(!was)inkLoop()};
+let snuffed=false;$('burn').onclick=()=>{snuffed=!snuffed;$('singed').hidden=!snuffed;const t=$('tale');t.style.setProperty('--h',t.querySelector('.words').offsetHeight+'px');say(snuffed?'The torches are out.':'The torches are lit.')};
 $('tale').addEventListener('keydown',e=>{if(e.key!=='Tab')return;const f=[...$('tale').querySelectorAll('button,a[href]')].filter(x=>!x.hidden),a=f[0],b=f[f.length-1];if(e.shiftKey&&(document.activeElement===a||document.activeElement===$('tname'))){b.focus();e.preventDefault()}else if(!e.shiftKey&&document.activeElement===b){a.focus();e.preventDefault()}});
 
 /* ---------- hidden things ---------- */
 const E=Object.fromEntries(EGGS.map(e=>[e.k,e])),CELLS={handle:[0,0,1,.25],groundwork:[0,.25,.25,.25],paper:[.25,.25,.25,.25],prompt:[.5,.25,.25,.25],tally:[.75,.25,.25,.25],compass:[0,.5,.25,.25],porch:[.25,.5,.25,.25],eye:[.5,.5,.25,.25]};
-let found=new Set(),told=false;try{found=new Set(JSON.parse(localStorage.getItem('cave.found')||'[]').filter(k=>E[k]))}catch{}
-function find(k){if(!found.has(k)){found.add(k);try{localStorage.setItem('cave.found',JSON.stringify([...found]))}catch{}}count()}
-const WHERE={handle:['starry','on the wall across from it'],groundwork:['monsoon','on the wall across from it, towards the far end'],paper:['waterfall','on the wall across from it'],prompt:['kambara','on the wall across from it'],tally:['tea','on the wall across from it, high up'],compass:['ghat','on the wall across from it'],porch:['maple','on the wall across from it'],eye:['lamps','on the wall across from it'],pots:['monsoon','at the foot of the wall. There are more in two other rooms'],hands:['campfire','the red prints near the way in, and in two other rooms'],elephants:['monsoon','in red earth, across from it'],torch:['','any torch on the wall'],ink:['','the word “colours” at the top of this scroll'],feather:['','at the foot of this scroll'],burn:['','the burnt corner of this scroll']};
-function count(){const n=found.size;$('count').textContent=n===EGGS.length?`You have found all ${n}. The cave has nothing left to hide.`:n?`You have found ${n} of ${EGGS.length}. Scratches, pots, prints, even this scroll: press what looks out of place.`:`There are ${EGGS.length} of them. Scratches, pots, prints, even this scroll: press what looks out of place.`;
-  $('finds').replaceChildren(...EGGS.filter(e=>told||found.has(e.k)).map(e=>{const li=document.createElement('li'),d=document.createElement('div');li.innerHTML=Marks.svg(e.url?'feather':'spiral');const t=document.createElement(e.url?'a':'div');t.textContent=e.name;if(e.url){t.href=e.url;t.target='_blank';t.rel='noopener noreferrer'}const s=document.createElement('small'),w=WHERE[e.k];s.textContent=told?(w[0]?PLACES[IX[w[0]]].name+': ':'')+w[1]:e.text;d.append(t,s);li.append(d);return li}));
-  $('tell').hidden=told||n===EGGS.length;if(talking){const t=$('tale'),h=t.querySelector('.words').offsetHeight;if(t.style.getPropertyValue('--h')!=='0px')t.style.setProperty('--h',h+'px')}}
-$('tell').onclick=()=>{told=true;count();$('finds').querySelector('a')?.focus({preventScroll:false})};
-$('feather').innerHTML=Marks.svg('feather');$('feather').href=E.feather.url;$('feather').setAttribute('aria-label',E.feather.name+', opens in a new tab');$('feather').onclick=()=>find('feather');
+$('feather').innerHTML=Marks.svg('feather');$('feather').href=E.feather.url;$('feather').setAttribute('aria-label',E.feather.name+', opens in a new tab');
 // what can be pressed in the rooms around you
 function eggs(){const m=Row.slot(F.me.z),out=[];for(let n=m-1;n<=m+1;n++){const r=S.rooms[Row.of(n)];if(!r)continue;const h=r.hd,z=n*L,add=(k,p,r)=>out.push({k,n,p,r,w:[p[0],p[1],p[2]+z]});for(const e of h.eggs)add(e.k,e.p,e.w*(e.k==='handle'?.40:.52));for(const k of['hands','elephants'])if(h.extra[k])for(const q of h.extra[k])add(k,q,q[3]*.5);if(h.spot.pots)add('pots',[h.spot.pots[0],h.spot.pots[1]+.05,h.spot.pots[2]],.55);const t=h.flames[0].p;add('torch',[t[0],t[1]+.05,t[2]],.36)}return out}
 const under_=(d,far=7.2)=>{let best=null,bt=far;for(const e of eggs()){const v=e.w.map((c,i)=>c-cam.eye[i]),t=v[0]*d[0]+v[1]*d[1]+v[2]*d[2];if(t<.3||t>bt)continue;const q=Math.hypot(v[0]-d[0]*t,(v[1]-d[1]*t)*(e.k==='handle'?2.6:1),v[2]-d[2]*t);if(q<e.r&&sees(e.w)){best=e;bt=t}}if(best)best.t=bt;return best};
 const sees=p=>{const e=cam.eye,l=Math.hypot(p[0]-e[0],p[2]-e[2]),k=Math.max(0,1-.75/l);for(let t=.12;t<k;t+=.3/l){const x=mix(e[0],p[0],t),z=mix(e[2],p[2],t);if(F.floor(x,z)>-.4)return false}return true};
 const blown=new Set(),calmT=new Map();
-function press(e){begun();if(e.k==='torch'){blown.has(e.n)?blown.delete(e.n):blown.add(e.n);snd?.[blown.has(e.n)?'puff':'flare']?.();caption(blown.has(e.n)?'You blow it out.':'It catches again.',2200);find('torch');return}
-  if(E[e.k].kind==='play'){find(e.k);if(e.k==='pots'){snd?.bowls?.();caption(E.pots.text,2600)}else if(e.k==='hands'){snd?.hush?.();caption(E.hands.text,3000)}else{snd?.rumble?.();shake=calm.matches?0:1;caption(E.elephants.text,3000)}hot={...e,till:performance.now()+2600};return}
-  find(e.k);note(e)}
+function press(e){begun();if(e.k==='torch'){blown.has(e.n)?blown.delete(e.n):blown.add(e.n);snd?.[blown.has(e.n)?'puff':'flare']?.();caption(blown.has(e.n)?'You blow it out.':'It catches again.',2200);return}
+  if(E[e.k].kind==='play'){if(e.k==='pots'){snd?.bowls?.();caption(E.pots.text,2600)}else if(e.k==='hands'){snd?.hush?.();caption(E.hands.text,3000)}else{snd?.rumble?.();shake=calm.matches?0:1;caption(E.elephants.text,3000)}hot={...e,till:performance.now()+2600};return}
+  note(e)}
 let hot=null,shake=0;
 function note(e){const g=E[e.k],c=CELLS[e.k],m=$('nmark'),h=92,w=c[2]/c[3]*h;F.stop();push=0;keys.clear();$('nname').textContent=g.name;$('ntext').textContent=g.text;$('nopen').href=g.url;$('nopen').setAttribute('aria-label','Open '+g.name+' in a new tab');
   for(const p of['maskImage','webkitMaskImage'])m.style[p]='url(look/scratches.webp)';const s=Math.min(1,320/w);m.style.height=h*s+'px';m.style.width=w*s+'px';for(const p of['maskSize','webkitMaskSize'])m.style[p]=w*s/c[2]+'px '+h*s/c[3]+'px';for(const p of['maskPosition','webkitMaskPosition'])m.style[p]=-c[0]*w*s/c[2]+'px '+-c[1]*h*s/c[3]+'px';
@@ -230,7 +220,7 @@ function flatFrame(now){requestAnimationFrame(flatFrame);const dt=Math.min(.1,(n
 
 const fail=e=>{console.warn(e);$('load').hidden=true;$('wait').textContent='The cave did not load. Check the connection, then reload the page to try again.'};
 async function begin(){
-  first=Math.max(0,byHash());easel();count();for(const n of['paper','pebble','slab','line','rub'])new Image().src='look/'+n+'.webp';
+  first=Math.max(0,byHash());easel();for(const n of['paper','pebble','slab','line','rub'])new Image().src='look/'+n+'.webp';
   try{gl=cv.getContext('webgl',{antialias:!small||(devicePixelRatio||1)<2,alpha:false,powerPreference:'high-performance'});if(gl&&gl.getParameter(gl.MAX_TEXTURE_SIZE)>=2048){S=Cave.make(gl,PLACES,{simple:small});if(small)S.mir=.35}}catch(e){console.warn(e);S=null}
   size();addEventListener('resize',size);
   if(!S){$('lead').textContent='This device can’t draw the cave in 3D, so the paintings come to you one at a time.';$('enter').lastElementChild.textContent='Show the paintings';open_();requestAnimationFrame(flatFrame);return}

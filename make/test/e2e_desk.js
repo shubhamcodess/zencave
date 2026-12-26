@@ -5,12 +5,10 @@ const until=async(f,s=20)=>{for(let i=0;i<s*4;i++){if(f())return true;await quic
 (async()=>{
 ok('the way in waits for the stone',$('enter').disabled);for(let i=0;i<200&&$('enter').disabled;i++)await wait(100);ok('then opens',!$('enter').disabled&&A()==='enter',A());
 // the scroll about it, before going in
-$('ask').focus();$('ask').click();await wait(120);ok('about opens at the gate',!$('tale').hidden&&A()==='tname',A());ok('says how it works',/Nothing in this cave is a film/.test($('tale').textContent)&&/There are 15/.test($('count').textContent),$('count').textContent);
-const pots0=$('dabs').innerHTML;await quick(.5);ok('its dabs change colour',$('dabs').innerHTML!==pots0);$('dabs').click();const p1=$('dabs').innerHTML;await quick(.5);ok('and hold when pressed',$('dabs').innerHTML===p1&&/Held/.test($('dabsay').textContent));$('dabs').click();
-$('ink').click();await quick(.3);ok('the ink moves',/hsl/.test($('tale').style.getPropertyValue('--ink')));ok('one found',x().found.size===1,$('count').textContent);
-$('burn').click();ok('the burnt corner speaks',!$('singed').hidden&&x().found.has('burn'));$('burn').click();ok('and again puts it back',$('singed').hidden);
+$('ask').focus();$('ask').click();await wait(120);ok('about opens at the gate',!$('tale').hidden&&A()==='tname',A());ok('says how it works, and gives nothing away',/Nothing in this cave is a film/.test($('tale').textContent)&&!/hidden|press what|found|across from/i.test($('tale').textContent));
+$('ink').click();await quick(.3);ok('the ink moves',/hsl/.test($('tale').style.getPropertyValue('--ink')));
+$('burn').click();ok('the burnt corner speaks',!$('singed').hidden);$('burn').click();ok('and again puts it back',$('singed').hidden);
 ok('letters linked',$('feather').href==='https://theshubhamprakash.substack.com/'&&$('feather').target==='_blank'&&/noopener/.test($('feather').rel),$('feather').getAttribute('aria-label'));$('feather').click();ok('press on it opens it',opened.pop()==='https://theshubhamprakash.substack.com/');
-$('tell').click();ok('tells where they are',$('finds').children.length===15);console.log([...$('finds').children].map(l=>'     '+l.textContent).join('\n'));ok('list links are new tabs',[...$('finds').querySelectorAll('a')].every(a=>a.target==='_blank'&&/noopener/.test(a.rel)&&/^https:/.test(a.href)));
 $('burn').focus();key($('burn'),'Tab');const first=A();ok('Tab stays inside the scroll',first==='ink',first);key(d.body,'Escape');await wait(950);ok('Escape rolls it up',$('tale').hidden&&A()==='ask',A());
 $('enter').click();await quick(4);ok('sound asked for',heard.includes('on true'));ok('hint',/hold W/.test($('hint').textContent),$('hint').textContent);await shot('1');
 // walk
@@ -33,8 +31,8 @@ for(const[b,ks]of[[1,['handle']],[2,['groundwork','pots','elephants']],[3,['pape
   // a drag that starts on it opens nothing
   ev(cv,'pointerdown',at);ev(cv,'pointermove',{...at,clientX:at.clientX+60});ev(cv,'pointerup',{...at,clientX:at.clientX+60});const quiet=$('note').hidden&&!opened.length;await quick(.2);
   q.F.me.h=Math.atan2(e.w[0]-q.F.me.x,e.w[2]-q.F.me.z);await quick(.3);const at2=proj(e.w);ev(cv,'pointerdown',at2);ev(cv,'pointerup',at2);await quick(.1);
-  if(LINK[k]){ok(k,hov&&hov.k===k&&quiet&&!$('note').hidden&&$('nopen').href===LINK[k]&&!opened.length&&x().found.has(k),`${hov?hov.k:'no hover'} -> ${$('nname').textContent}: ${$('nopen').href}, focus ${A()}`);$('nopen').click();ok('   opens only on Open it',opened.pop()===LINK[k]);await wait(80);ok('   and the note goes',$('note').hidden);
+  if(LINK[k]){ok(k,hov&&hov.k===k&&quiet&&!$('note').hidden&&$('nopen').href===LINK[k]&&!opened.length,`${hov?hov.k:'no hover'} -> ${$('nname').textContent}: ${$('nopen').href}, focus ${A()}`);$('nopen').click();ok('   opens only on Open it',opened.pop()===LINK[k]);await wait(80);ok('   and the note goes',$('note').hidden);
    key(d.body,'Enter');await quick(.1);ok('   Enter shows it too',!$('note').hidden,x().foc);key(d.body,'Escape');ok('   Escape puts it away',$('note').hidden);if(x().foc>=0){$('back').click();await quick(1.5)}}
-  else ok(k,hov&&hov.k===k&&x().found.has(k),(hov?hov.k:'no hover')+' '+heard.slice(-1)+' / '+$('here').textContent)}}
-ok('all fifteen found',x().found.size===15,$('count').textContent);ok('and remembered',JSON.parse(w.localStorage.getItem('cave.found')).length===15);ok('no page opened by itself',!opened.length);
+  else ok(k,hov&&hov.k===k,(hov?hov.k:'no hover')+' '+heard.slice(-1)+' / '+$('here').textContent)}}
+ok('no page opened by itself',!opened.length);
 t.end()})().catch(e=>{console.log('STOPPED',e);t.end()});

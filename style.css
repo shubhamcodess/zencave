@@ -98,16 +98,8 @@ h2{font:400 33px/1.05 var(--face);margin:0 0 3px;outline:0;text-wrap:balance}
 #tale{--w:min(560px,94vw);right:auto;left:50%;translate:-50% -50%;z-index:3}
 #tale .words{padding:46px 62px 44px;max-height:min(calc(100vh - 60px),900px);max-height:min(calc(100dvh - 60px),900px)}
 #tale p{margin:0 0 11px;line-height:1.36}
-#tale h2{margin:0 0 10px;font-size:37px}#tale h3{font:400 24px/1.1 var(--face);margin:0 0 4px}
+#tale h2{margin:0 0 10px;font-size:37px}
 #ink{display:inline;cursor:pointer}#ink:focus-visible{outline-color:var(--ink)}
-#dabs{display:block;width:100%;padding:3px 0;cursor:pointer}#dabs:focus-visible{outline-color:var(--ink)}
-#dabs span{display:flex;gap:3px}#dabs i{flex:1;height:26px;border-radius:46% 54% 50% 50%/54% 46% 52% 48%}#dabs i:nth-child(3n){border-radius:54% 46% 44% 56%/48% 52% 46% 54%;height:28px}
-#tale .small{font-size:16px;font-style:italic;color:var(--soft);margin-top:3px}
-#tale hr{border:0;height:15px;margin:10px 0 12px;background:url(look/line.webp) 50%/100% 100% no-repeat;opacity:.7}
-#finds{list-style:none;margin:0 0 4px;padding:0}#finds:empty{display:none}
-#finds li{display:flex;gap:9px;align-items:center;min-height:40px;line-height:1.2}#finds svg{flex:none;width:28px;height:28px;fill:none;stroke:#24160b;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:url(#rough)}
-#finds a{color:inherit;text-decoration:none;display:block;padding:6px 0;background:linear-gradient(#6b451f88,#6b451f88) 0 calc(100% - 5px)/0 1px no-repeat;transition:background-size .25s}#finds a:hover,#finds a:focus-visible{background-size:100% 1px;outline-color:var(--ink)}
-#finds small{display:block;font-size:15.5px;font-style:italic;color:var(--soft)}
 #singed{color:#5a1f0a;font-style:italic}
 .corner{display:flex;justify-content:space-between;align-items:center;height:46px;margin:4px -22px -20px}
 #feather,#burn{width:46px;height:46px;display:block;opacity:.5;transition:opacity .3s}#feather:hover,#burn:hover,#feather:focus-visible,#burn:focus-visible{opacity:1;outline-color:var(--ink)}
@@ -120,6 +112,7 @@ h2{font:400 33px/1.05 var(--face);margin:0 0 3px;outline:0;text-wrap:balance}
 @keyframes put{from{opacity:0;transform:translateY(14px) rotate(-1.2deg)}}
 #nmark{height:92px;margin:0 0 4px;background-repeat:no-repeat;background-color:#24160b;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-mode:luminance;mask-mode:luminance}
 #note p{margin:2px 0 4px;line-height:1.32}#note .foot{margin-top:14px}
+.foot.one{justify-content:center}.foot.one .stone{flex:0 1 190px}
 a.stone{display:flex;align-items:center;justify-content:center;text-decoration:none}
 
 /* no 3D on this device: one painting at a time, same scroll */

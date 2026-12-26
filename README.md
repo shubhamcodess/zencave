@@ -32,7 +32,7 @@ There is no way out. Past the last room you are back at the first or the second,
 - **Light.** Each room was baked once: how much of six parts of its painting every piece of rock can see. As the painting changes, those six lights change with it.
 - **An endless row.** The ten rooms end in the same passage, so any room can follow any other. Only the rooms around you are kept, so a long walk costs no more than a short one.
 - **Small files.** The way in is about 1.8 MB and the first painting 1.2 MB more. The rest arrives as you walk: about 2.5 MB for a room with its painting.
-- **No libraries, no build, no tracking.** Plain JavaScript and WebGL. The only thing it stores, in your own browser, is which hidden things you have found.
+- **No libraries, no build, no tracking.** Plain JavaScript and WebGL. Nothing about you is stored.
 
 It needs a browser from 2023 or later.
 
