@@ -1,0 +1,10 @@
+node_modules/
+packs/
+out/
+raw/
+shots/
+__pycache__/
+*.npy
+*.npz
+*.nbi
+*.nbc

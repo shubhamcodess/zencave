@@ -1,0 +1,37 @@
+import json,os,sys
+D=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/';sys.path.insert(0,D+'cave')
+import plan
+P=plan.PAINT
+C=lambda k,label,mark,v,*w:dict(k=k,label=label,mark=mark,v=v,w=list(w))
+W={
+'campfire':dict(id='two-tents-one-fire',name='Two tents, one fire',mark='tent',by='',about='A clearing in the firs, with lamps still lit in both tents.',ctl=[dict(C('fire','Fire','fire',.8,'Out','Embers','Low','Steady','Bright','Roaring'),max=1.3),C('night','Night','moon',.62,'Sunset','Dusk','Nightfall','Dark','Late','Deepest'),C('flies','Fireflies','fly',.55,'None','A few','Some','Many','A field of them','All of them')]),
+'starry':dict(id='starry-night',name='The Starry Night',mark='swirl',by='after Vincent van Gogh, 1889',about='The view from his window at Saint-Rémy, part seen and part imagined. Repainted here stroke by stroke, so the sky can keep turning.',ctl=[C('wind','Wind','wind',.5,'Still','A breath','Slow','Turning','Strong','Wild'),C('stars','Stars','star',.75,'Hidden','Faint','Soft','Clear','Bright','Blazing'),C('lamps','Village lamps','window',.8,'Out','Dim','Low','Warm','Bright','All lit')]),
+'monsoon':dict(id='window-in-the-rain',name='A window in the monsoon',mark='rainy',by='',about='An oil lamp, a warm cup, and nowhere to be until the rain stops.',ctl=[C('rain','Rain','rain',.6,'Dry','A few drops','Light','Steady','Heavy','Pouring'),C('dusk','Hour','dusk',.4,'Afternoon','Late light','Evening','Dusk','Dark','Night'),C('lamp','Lamp','boat',.85,'Out','A spark','Low','Steady','Warm','Tall')]),
+'waterfall':dict(id='still-waterfall',name='The still waterfall',mark='falls',by='',about='Cold water dropping twice into a quiet pool, by the moon or by the sunrise.',ctl=[C('flow','Water','drop',.72,'Dry','A thread','Thin','Steady','Full','In flood'),C('dawn','Hour','sun',.12,'Moonlight','Late moon','First light','Dawn','Sunrise','Morning'),C('mist','Mist','mist',.5,'Clear','Faint','Light','Soft','Thick','Hidden')]),
+'lilies':dict(id='water-lilies',name='Water Lilies',mark='lotus',by='after Claude Monet, about 1906',about='He painted his own pond again and again for more than twenty years. This one lets you choose the hour.',ctl=[C('hour','Hour','sun',.35,'Early morning','Morning','Midday','Afternoon','Evening','Last light'),C('breeze','Breeze','wind',.45,'Glassy','A breath','Light','Rippling','Fresh','Restless'),C('bloom','Flowers','lotus',.7,'None','First buds','A few','Many','Most','All open')]),
+'kambara':dict(id='evening-snow-at-kambara',name='Evening Snow at Kambara',mark='hut',by='after Utagawa Hiroshige, about 1833',about='Three people walking home through a village that has gone quiet. The snow stops only if you ask it to.',ctl=[C('snow','Snow','flake',.6,'None','First flakes','Light','Steady','Heavy','Thick'),C('dusk','Evening','moon',.5,'Daylight','Late day','Evening','Dusk','Dark','Night'),C('lamps','Windows','window',.85,'Dark','Dim','Low','Warm','Bright','All lit')]),
+'tea':dict(id='tea-hills',name='Tea hills before the pickers',mark='hills',by='',about='The first half hour of the day, when only the mist is at work.',ctl=[C('hour','Hour','sun',.62,'Before dawn','First light','Dawn','Sunrise','Early','Morning'),C('mist','Mist','mist',.5,'Clear','Faint','Light','Soft','Thick','Hidden'),C('breeze','Breeze','leaf',.5,'Still','A breath','Light','Moving','Fresh','Windy')]),
+'lamps':dict(id='river-of-small-lamps',name='River of small lamps',mark='boat',by='',about='People come down the steps at dusk, set a lamp on a leaf, and let the river take it.',ctl=[C('lamps','Lamps','boat',.8,'None','A few','Some','Many','Hundreds','The whole river'),C('flow','River','wave',.4,'Still','Barely moving','Slow','Drifting','Quick','Running'),C('dusk','Night','moon',.6,'Sunset','Afterglow','Dusk','Nightfall','Dark','Deep night')]),
+'ghat':dict(id='evening-at-the-ghats',name='Evening at the ghats',mark='ghat',by='',about='Varanasi, seen from a boat, at the hour when the lamps go round and the whole river front looks at the river.',ctl=[C('lights','City lights','window',.88,'Dark','A few','Some','Warm','Bright','All lit'),C('aarti','Aarti','fire',.75,'Not yet','First flame','Slow','Steady','Bright','At its height'),C('dusk','Evening','moon',.68,'Sunset','Afterglow','Dusk','Nightfall','Dark','Deep night')]),
+'maple':dict(id='maple-over-raked-sand',name='Maple over raked sand',mark='maple',by='',about='Someone combed the gravel at dawn. The tree has been undoing it ever since, one leaf at a time.',ctl=[C('leaves','Leaves','maple',.6,'Holding on','One or two','A few','Falling','Many','Letting go'),C('hour','Hour','sun',.62,'First light','Early','Morning','Afternoon','Late','Last sun'),C('breeze','Breeze','wind',.3,'Still','A breath','Light','Moving','Fresh','Windy')])}
+# things hidden in the cave. every address was opened and seen to be public before it went in
+EGG=[('handle','link','shubhamcodess','The one who had this cave dug. The rest of the tools are on GitHub.','https://github.com/shubhamcodess'),
+('groundwork','link','Groundwork','A road map for developers who are studying, one step after another.','https://shubhamcodess.github.io/groundwork/'),
+('paper','link','EverythingTech','The day\'s tech news, laid out like a morning paper.','https://shubhamcodess.github.io/everything-tech-newsletter/'),
+('prompt','link','whatcmd','Say what you want in plain words, get the shell command.','https://shubhamcodess.github.io/whatcmd/'),
+('tally','link','MCP Token Optimizer','Keeps the count down: it trims what tools send to an AI, on your own machine.','https://shubhamcodess.github.io/mcp-token-optimizer/'),
+('compass','link','tiny-browse','Lets an AI on your machine search the web and read pages, through the Chrome you already have.','https://shubhamcodess.github.io/tiny-browse/'),
+('porch','link','The house of Shubham Prakash','Work, writing and a research paper, under one roof.','https://shubhamcodess.github.io/'),
+('eye','link','Focusify','Hides every YouTube video that isn\'t about what you sat down to study.','https://github.com/shubhamcodess/focusify-yt'),
+('pots','play','The clay pots','Hollow, and tuned.',''),('hands','play','The red hands','Someone stood here before you.',''),('torch','play','A torch','It can be blown out, and lit again.',''),('elephants','play','The red elephant','Not as asleep as it looks.',''),
+('ink','about','The ink','Even this scroll is only dabs of colour.',''),('feather','link','Beyond-Stack Development','Shubham\'s letters on software, AI and building things.','https://theshubhamprakash.substack.com/'),('burn','about','The burnt corner','Hold a scroll to the fire and it says more.','')]
+o=[]
+for p in P:
+    w=W[p['key']];w['by']=w['by'] or 'painted for this cave';o.append({**p,**w,'light':json.load(open(D+'light/z_'+p['key']+'.json'))})
+s='/* Made by make/places.py. What hangs in the cave: where, what the scroll says, its controls, and the light each painting throws before it has woken up. */\nconst PLACES = [\n'+',\n'.join(json.dumps(x,ensure_ascii=False,separators=(',',':')) for x in o)+'\n];\n'
+s+='const EGGS = [\n'+',\n'.join(json.dumps(dict(k=k,kind=t,name=n,text=x,url=u),ensure_ascii=False,separators=(',',':')) for k,t,n,x,u in EGG)+'\n];\n'
+S={}
+for f in('room','paint','look'):
+    for n in sorted(os.listdir(D+'../'+f)):S[f+'/'+n]=os.path.getsize(D+'../'+f+'/'+n)
+s+='const SIZES = '+json.dumps(S,separators=(',',':'))+';\nif(typeof module!=="undefined")module.exports=PLACES;\n'
+open(D+'../js/places.js','w').write(s)

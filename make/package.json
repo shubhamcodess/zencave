@@ -1,0 +1,7 @@
+{
+  "name": "zencave-make",
+  "private": true,
+  "description": "Tests and small tools for the cave",
+  "scripts": { "prepare-tests": "mkdir -p packs out raw shots && cd test && python3 toraw.py" },
+  "devDependencies": { "@resvg/resvg-js": "^2.6.2", "gl": "^8.1.6", "jsdom": "^31.3.0", "node-web-audio-api": "^2.3.0", "pngjs": "^7.0.0" }
+}

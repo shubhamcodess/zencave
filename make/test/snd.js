@@ -1,0 +1,6 @@
+// renders every painting's sound for twenty seconds and prints how loud it is, low, middle and high
+const {OfflineAudioContext}=require('node-web-audio-api');const Sound=require('../../js/sound.js'),PL=require('../../js/places.js');
+const V=Object.fromEntries(PL.map(p=>[p.key,Object.fromEntries(p.ctl.map(c=>[c.k,c.v]))]));
+(async()=>{for(const[n,k,over,tor]of[...PL.map(p=>[p.key,p.key,{},0]),['downpour','monsoon',{rain:1},0],['gale','starry',{wind:1},0],['walking',null,{},1],['steps',null,{},0]]){
+ const R=44100,c=new OfflineAudioContext(2,R*20,R),s=Sound(c),v=structuredClone(V);if(k)Object.assign(v[k],over);s.set({g:Object.fromEntries(PL.map(p=>[p.key,p.key===k?1:0])),v,torch:tor});s.on(true);s.tick(0,20);if(n==='steps')s.step(1,false);const b=await c.startRendering(),d=b.getChannelData(0);let p=0,e=0,m=n==='steps'?0:R*4,l=0,h=0,le=0,he=0;for(let i=m;i<d.length;i++){const x=d[i];p=Math.max(p,Math.abs(x));e+=x*x;l+=(x-l)*.06;h=x-l;le+=l*l;he+=h*h}const q=v=>(10*Math.log10(v/(d.length-m))).toFixed(1);let bad=0;for(const x of d)if(!isFinite(x))bad++;
+ console.log(n.padEnd(10),'peak',p.toFixed(2),'level',q(e),'low',q(le),'high',q(he),bad?'BAD':'')}process.exit()})().catch(e=>{console.error(e);process.exit(1)});

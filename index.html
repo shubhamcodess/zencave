@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Cave of living paintings</title>
+<meta name="description" content="Walk an endless cave lit by ten living paintings. None of them is a video: each is one still picture whose colours never stop moving.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050506">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cave of living paintings">
+<meta property="og:description" content="An endless cave, ten paintings, and not one frame of video. Only the colours move.">
+<meta property="og:url" content="https://shubhamcodess.github.io/ZenCave/">
+<meta property="og:image" content="https://shubhamcodess.github.io/ZenCave/look/share.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A dark stone cave where a glowing painting of a night sky lights the rock around it">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://shubhamcodess.github.io/ZenCave/">
+<link rel="icon" href="look/icon.svg" type="image/svg+xml"><link rel="icon" href="look/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="look/icon-180.png">
+<link rel="preload" href="look/fell.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head><body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><filter id="rough" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".11" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.6" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+<canvas id="cave" aria-hidden="true"></canvas>
+<div id="veil" aria-hidden="true"></div>
+
+<section id="gate" aria-labelledby="title">
+  <h1 id="title">A cave of living paintings</h1>
+  <p id="lead">The torches burn low in here. The paintings light the rest.</p>
+  <div class="go">
+    <button id="enter" disabled><svg viewBox="0 0 80 80" aria-hidden="true"><circle class="h" cx="40" cy="46" r="30"/><path class="a" d="M40 66C25 66 24 50 34 42C41 36 38 26 45 16C46 28 58 38 56 52C55 61 49 66 40 66Z"/><path class="b" d="M40 66C32 66 32 57 38 52C42 48 41 43 43 38C46 45 50 50 49 57C48 63 45 66 40 66Z"/></svg><span>Light the cave</span></button>
+    <div id="load" role="progressbar" aria-label="Loading the cave" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
+    <div class="two"><button id="quiet" class="stone" disabled><span>Without sound</span></button><button id="ask" class="stone"><span>What is this place?</span></button></div>
+  </div>
+  <p id="wait" role="status">Carrying in the stone</p>
+</section>
+
+<nav id="trail" aria-label="Paintings" hidden><p id="here" aria-hidden="true"></p><div id="marks"></div></nav>
+<p id="hint" hidden></p>
+
+<div id="tools" hidden>
+  <button id="abt" aria-label="What is this place?"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M12 10C18 8 26 11 32 9C31 17 33 26 32 34C26 35 18 32 12 34C13 26 11 18 12 10M17 17C20 16 24 18 27 17M17 22C20 21 24 23 27 22M17 27C19 26 21 28 23 27"/></svg></button>
+  <button id="snd" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M14 27C14 20 16 13 22 13S30 20 30 27L32 30H12Z"/><path d="M19.500 33.500C20.500 35.600 23.500 35.600 24.500 33.500M22 13V10"/><path class="on" d="M34.500 16C37 20 37 25 35.500 28M9.500 16C7 20 7 25 8.500 28"/><path class="off" d="M10 36L35 9"/></svg></button>
+  <button id="mov" aria-pressed="true" aria-label="Movement"><svg viewBox="0 0 44 44" aria-hidden="true"><path class="on" d="M8 17C13 12 17 22 22 17S31 12 36 17M8 24C13 19 17 29 22 24S31 19 36 24M8 31C13 26 17 36 22 31S31 26 36 31"/><path class="off" d="M8 17H36M8 24H36M8 31H36"/></svg></button>
+  <button id="ful" aria-label="Full screen"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M10 17V11H17M27 11H34V17M34 27V33H27M17 33H10V27"/></svg></button>
+</div>
+
+<aside id="scroll" class="hung" role="dialog" aria-labelledby="name" hidden>
+  <div class="sheet"><div class="words">
+    <h2 id="name" tabindex="-1"></h2>
+    <p id="by"></p>
+    <p id="about"></p>
+    <div id="controls"></div>
+    <div id="lost" hidden><p>This painting did not load, so it hangs still for now.</p><button id="again" class="stone"><span>Try again</span></button></div>
+    <div class="foot"><button id="fill" class="stone"><span>Fill the screen</span></button><button id="back" class="stone"><span>Step back</span></button></div>
+  </div></div>
+  <img class="roll" src="look/roll.webp" alt=""><img class="twig" src="look/twig.webp" alt="">
+</aside>
+<button id="leave" class="stone" hidden><span>Back to the scroll</span></button>
+
+<aside id="tale" class="hung" role="dialog" aria-modal="true" aria-labelledby="tname" hidden>
+  <div class="sheet"><div class="words" tabindex="-1">
+    <h2 id="tname" tabindex="-1">Only the <button id="ink">colours</button> move</h2>
+    <p>Nothing in this cave is a film. Each painting is one still picture, 1,600 dabs of paint across and 1,000 down, and no dab ever leaves its place.</p>
+    <p>Every dab has a number, and every number points to a pot of colour. All that changes is what is in the pots, a little at a time, many times a second. Colour passes from dab to dab, and you see fire climb, snow fall, a river run.</p>
+    <button id="dabs" aria-pressed="true" aria-label="Twenty-four dabs of paint, with colours passing through them"><span aria-hidden="true"></span></button>
+    <p class="small" id="dabsay">Twenty-four dabs. Press them to hold the colours still.</p>
+    <p>It is an old craft called colour cycling. Games of the 1990s used it to make water and fire out of a single picture, when memory was scarce and 256 colours were a lot. The paintings here have up to 57,000 each.</p>
+    <p>They are also the lamps. Turn down the fire in one and the rock around it goes dark.</p>
+    <p>Three are our own versions of a Van Gogh, a Hiroshige and a Monet. Seven were painted for this cave. It has no way out: walk far enough and you will meet the first of them again.</p>
+    <hr>
+    <h3>Things people have hidden</h3>
+    <p id="count"></p>
+    <ul id="finds"></ul>
+    <div class="foot"><button id="tell" class="stone"><span>Tell me where they are</span></button><button id="shut" class="stone"><span>Roll it up</span></button></div>
+    <p id="singed" hidden>Paintings first, fire second. The torches are out now. Press the burn again to light them.</p>
+    <div class="corner"><a id="feather" target="_blank" rel="noopener noreferrer"></a><button id="burn" aria-label="A burnt corner"></button></div>
+  </div></div>
+  <img class="roll" src="look/roll.webp" alt=""><img class="twig" src="look/twig.webp" alt="">
+</aside>
+
+<aside id="note" role="dialog" aria-labelledby="nname" hidden>
+  <div id="nmark" aria-hidden="true"></div>
+  <h2 id="nname" tabindex="-1"></h2><p id="ntext"></p>
+  <div class="foot"><a id="nopen" class="stone" target="_blank" rel="noopener noreferrer"><span>Open it</span></a><button id="nleave" class="stone"><span>Leave it</span></button></div>
+</aside>
+<p id="say" class="sr" role="status"></p>
+<noscript><p style="position:fixed;inset:auto 0 30%;text-align:center">The cave needs JavaScript to be lit.</p></noscript>
+
+<script src="js/scene.js"></script><script src="js/places.js"></script><script src="js/world.js"></script><script src="js/walk.js"></script><script src="js/marks.js"></script><script src="js/sound.js"></script><script src="js/app.js"></script>
+</body></html>
