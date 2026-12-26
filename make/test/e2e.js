@@ -10,7 +10,7 @@ Object.defineProperty(d,'hidden',{get:()=>false});w.matchMedia=m=>({matches:/red
 for(const k of['TextDecoder','Blob','Response','DecompressionStream','Uint8Array','Uint16Array','Uint32Array','Int16Array','Int8Array','Float32Array','ArrayBuffer','queueMicrotask'])w[k]=globalThis[k];
 w.URL.createObjectURL=b=>b;w.URL.revokeObjectURL=()=>{};
 const asked=[];w.fetch=async n=>{n=String(n).replace('https://x.test/page/','');asked.push(n);if(LOSE.some(l=>n.includes(l)))return new Response('no',{status:404});return new Response(fs.readFileSync(PG+n))};
-const bySize={};for(const f of['room','paint','look'])for(const n of fs.readdirSync(PG+f))if(/jpg|webp/.test(n))bySize[fs.statSync(PG+f+'/'+n).size]=n.replace(/\..*/,'');
+const bySize={};for(const f of['room','paint','look','gate'])for(const n of fs.readdirSync(PG+f))if(/jpg|webp/.test(n))bySize[fs.statSync(PG+f+'/'+n).size]=n.replace(/\..*/,'');
 let bitmaps=0;const decode=b=>{const n=bySize[b.size],m=JSON.parse(fs.readFileSync(D+'raw/'+n+'.json'));return{width:m[0],height:m[1],data:new Uint8Array(fs.readFileSync(D+'raw/'+n+'.rgb'))}};
 if(!E.NOBITMAP)w.createImageBitmap=async b=>{bitmaps++;return{...decode(b),close(){bitmaps--}}};
 w.Image=class{set src(b){this.b=b}async decode(){Object.assign(this,decode(this.b))}};
@@ -23,9 +23,9 @@ if(E.WORKER!=='0')w.Worker=class{constructor(){const me=this;const sc={postMessa
 else{w.Worker=class{constructor(){setImmediate(()=>this.onerror({}))}postMessage(){}terminate(){}};const ap=w.HTMLHeadElement.prototype.append;w.HTMLHeadElement.prototype.append=function(e){if(e.tagName==='SCRIPT'){const n=e.getAttribute('src');w.eval(fs.readFileSync(PG+n,'utf8').replace(/^const (Paintings|Slots)/m,'var $1').replace(/^function Easel/m,'window.Easel=function Easel'));setImmediate(()=>e.onload())}else ap.call(this,e)}}
 const sc=d.getElementById('scroll');Object.defineProperty(d.getElementById('tale').querySelector('.words'),'offsetHeight',{get:()=>Math.min(H*.9,780)});const pw=404,right=Math.min(56,Math.max(10,W*.03)),up=W<760||W/H<1.02;Object.defineProperty(sc,'offsetLeft',{get:()=>W-right-pw});Object.defineProperty(sc,'offsetHeight',{get:()=>up?H*.54:620});Object.defineProperty(sc.querySelector('.words'),'offsetHeight',{get:()=>up?Math.min(H*.58,450):600});
 const heard=[];w.AudioContext=class{};
-const src=['scene','places','world','walk','marks','sound','app'].map(f=>fs.readFileSync(PG+'js/'+f+'.js','utf8')).join('\n;').replace("snd=Sound(actx)","snd=window.__snd").replace("let gl=null,S=null,F=null","window.__x=()=>({S,F,foc,fn,P,V,R,Row,cam,push,lit,ratio,todo,eggs,over,talking,cutting,turns,calmT});let gl=null,S=null,F=null");
-w.__snd={playing:false,steps:0,puff(){heard.push('puff')},flare(){heard.push('flare')},bowls(){heard.push('bowls')},hush(){heard.push('hush')},rumble(){heard.push('rumble')},on(v){this.playing=v;heard.push('on '+v)},set(o){this.o=o},tick(){},step(){this.steps++},tap(){}};
-w.eval(src.replace(/^const (Cave|PLACES|EGGS|SIZES|World|Walk|Marks|Sound) =/gm,'var $1 ='));
+const src=['gate','scene','places','world','walk','marks','sound','app'].map(f=>fs.readFileSync(PG+'js/'+f+'.js','utf8')).join('\n;').replace("snd=Sound(actx)","snd=window.__snd").replace("let gl=null,S=null,F=null","window.__x=()=>({S,F,foc,fn,P,V,R,Row,cam,push,lit,ratio,todo,eggs,over,talking,cutting,turns,calmT,coming,mouth,gk,vol,glowT});let gl=null,S=null,F=null");
+w.__snd={playing:false,steps:0,puff(){heard.push('puff')},flare(){heard.push('flare')},bowls(){heard.push('bowls')},hush(){heard.push('hush')},rumble(){heard.push('rumble')},on(v){this.playing=v;heard.push('on '+v)},set(o){this.o=o},tick(){},step(){this.steps++},tap(){},volume(v){this.v=v}};
+w.eval(src.replace(/^const (Gate|Cave|PLACES|EGGS|SIZES|World|Walk|Marks|Sound) =/gm,'var $1 ='));
 const wait=ms=>new Promise(r=>setTimeout(r,ms));let ftime=[],skip=false;
 const run=async(sec,step=33,each)=>{for(let t=0;t<sec*1000;t+=step){clock+=step;const p=q;q=[];const x=w.__x().S;if(x&&!x.d0){x.d0=x.draw;x.draw=(...a)=>{if(!skip)x.d0(...a)}}const a=process.hrtime.bigint();p.forEach(f=>f(clock));ftime.push(Number(process.hrtime.bigint()-a)/1e6);await new Promise(r=>setImmediate(r));await wait(E.FAST?0:1);if(each&&each())break}};
 const quick=async(sec,each)=>{skip=true;await run(sec,33,each);skip=false};// walk without drawing
@@ -34,4 +34,5 @@ const ev=(t,type,o={})=>{const e=new w.Event(type,{bubbles:true,cancelable:true}
 const key=(t,k,type='keydown')=>t.dispatchEvent(new w.KeyboardEvent(type,{key:k,code:k.length===1?'Key'+k.toUpperCase():k,bubbles:true,cancelable:true}));
 let bad=0;const ok=(n,c,x='')=>{if(!c)bad++;console.log((c?'ok   ':'FAIL ')+n+(x!==''?'  '+x:''))};
 const end=()=>{console.log('gl error',gl?gl.getError():'none','| console:',errs.length?errs.join('\n').slice(0,1500):'clean','| failures',bad);process.exit(bad?1:0)};
-module.exports={w,d,cv,run,quick,shot,ev,key,wait,errs,asked,heard,W,H,ok,end,x:()=>w.__x(),ops:()=>ops,bitmaps:()=>bitmaps,clock:()=>clock};
+const inside=async()=>{for(let i=0;i<200&&(i<2||w.__x().coming);i++)await quick(.25)};
+module.exports={inside,w,d,cv,run,quick,shot,ev,key,wait,errs,asked,heard,W,H,ok,end,x:()=>w.__x(),ops:()=>ops,bitmaps:()=>bitmaps,clock:()=>clock};

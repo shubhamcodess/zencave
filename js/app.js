@@ -6,12 +6,13 @@ const V=PLACES.map(p=>Object.fromEntries(p.ctl.map(c=>[c.k,c.v]))),IX=Object.fro
 let gl=null,S=null,F=null,Row=null,W=0,H=0,ratio=1,up=false;
 let foc=-1,fn=0,fill=false,pan=0,panGoal=0,cam=null,from=null,moveT=1,moveLen=1.4;
 let lit=Array(N).fill(0),dim=Array(N).fill(1),T=4,moving=!calm.matches,snd=null,actx=null,last=0,ready=false,lightOn=0,idle=0,stopped=false,walked=0,here0=0;
+let mouth=null,coming=null,gk='';// the mouth of the cave, the walk in, which picture of it fits this screen
 let look=[0,0],lookGoal=[0,0],spotOn=0,spotAt=null,push=0,cutting=false,talking=false;
 const keys=new Set(),say=t=>{$('say').textContent=t},wait=ms=>new Promise(r=>setTimeout(r,ms));
 
 /* ---------- fetching ---------- */
 const base=new URL('.',document.baseURI).href,got={},need=['look/grain.jpg','look/scratches.webp'];let first=0;
-const progress=()=>{if(ready)return;let a=0,b=0;for(const k of need){b+=SIZES[k];a+=Math.min(got[k]||0,SIZES[k])}const v=b?a/b:0;$('load').style.setProperty('--v',v);$('load').setAttribute('aria-valuenow',Math.round(v*100));$('wait').textContent=v<1?`Carrying in the stone, ${(a/1e6).toFixed(1)} of ${(b/1e6).toFixed(1)} MB`:'Setting it in place'};
+const progress=()=>{if(ready)return;let a=0,b=0;for(const k of need){b+=SIZES[k];a+=Math.min(got[k]||0,SIZES[k])}const v=b?a/b:0;arrived=v;root.style.setProperty('--near',v.toFixed(3));$('gate').setAttribute('aria-busy','true')};let arrived=0;
 // every file gets three tries before it counts as lost
 async function bytes(name){for(let n=0;;n++)try{const r=await fetch(base+name);if(!r.ok)throw Error(name+' '+r.status);if(!r.body||ready)return new Uint8Array(await r.arrayBuffer());const rd=r.body.getReader(),out=[];let k=0;for(;;){const{done,value}=await rd.read();if(done)break;out.push(value);k+=value.length;got[name]=k;progress()}const b=new Uint8Array(k);let o=0;for(const c of out){b.set(c,o);o+=c.length}return b}catch(e){if(n===2)throw e;await wait(700*3**n)}}
 // pictures are unpacked off the main thread where the browser can
@@ -59,7 +60,7 @@ let tintAt=0;function tint(i,now){if(now-tintAt<120)return;tintAt=now;const m=S.
 const room=()=>{const s=$('scroll');if(up){const h=s.hidden?H*.5:Math.min(H*.58,s.offsetHeight||H*.5);return[10,52,W-10,Math.max(H*.32,H-h-46)]}const x=s.hidden?W-Math.min(430,W*.4):s.offsetLeft;return[Math.max(18,W*.03),H*.06,x-Math.max(16,W*.02),H*.94]};
 const frame_=()=>{const c=Walk.stand(F.hung(fn),W,H,fill?[0,0,W,H]:room(),fill,pan);frame_.slack=c.slack;return c};
 const depart=len=>{from=cam&&{...cam};moveT=from?0:1;moveLen=len};
-async function dark(f){if(cutting)return;cutting=true;const v=$('veil');v.classList.add('cut');await wait(calm.matches?120:330);const slow=setTimeout(()=>caption('Carrying in the stone'),700);try{await f()}finally{clearTimeout(slow);await wait(60);v.classList.remove('cut');cutting=false;markAt=0}}
+async function dark(f){if(cutting)return;cutting=true;const v=$('veil');v.classList.add('cut');await wait(calm.matches?120:330);const slow=setTimeout(()=>caption('…'),700);try{await f()}finally{clearTimeout(slow);await wait(60);v.classList.remove('cut');cutting=false;markAt=0}}
 // walk there; if it is far, let the dark take the long part of it
 function go(i,n){if(i<0||cutting||foc===i&&(n===undefined||n===fn))return;if(!S)return flat(i);begun();push=0;shutNote(false);const m=Row.slot(F.me.z);n=n??Row.find(i,m,1);if(foc>=0)leave(false,true);F.me.left=null;
   const face=()=>{const p=F.hung(n).pos;F.me.h=F.headTo(p[0],p[2])},there=n!==null&&R[i].state==='here',s=there&&F.before(n),d=there?Math.hypot(s[0]-F.me.x,s[1]-F.me.z):99;
@@ -101,7 +102,7 @@ function tale(v){const t=$('tale');clearTimeout(taleT);if(v){if(talking)return;t
   else if(talking){talking=false;inkOn=0;t.style.removeProperty('--ink');unroll(t,false);taleT=setTimeout(()=>{t.hidden=true},calm.matches?20:900);(backTo?.isConnected&&!backTo.hidden?backTo:$('abt')).focus?.({preventScroll:true})}}
 // its title is written in the same paint as the walls
 function inkLoop(){if(!inkOn)return;const now=performance.now(),a=Math.max(0,Math.min(1,(inkOn-now)/1000));if(!a||!talking){inkOn=0;$('tale').style.removeProperty('--ink');return}$('tale').style.setProperty('--ink',`color-mix(in srgb,hsl(${Math.round(now*.05)%360} 62% 27%) ${Math.round(a*100)}%,#24160b)`);requestAnimationFrame(inkLoop)}
-$('ask').onclick=$('abt').onclick=()=>tale(true);$('shut').onclick=()=>tale(false);
+$('abt').onclick=()=>tale(true);$('shut').onclick=()=>tale(false);
 $('ink').onclick=()=>{const was=inkOn;inkOn=performance.now()+9000;if(!was)inkLoop()};
 let snuffed=false;$('burn').onclick=()=>{snuffed=!snuffed;$('singed').hidden=!snuffed;const t=$('tale');t.style.setProperty('--h',t.querySelector('.words').offsetHeight+'px');say(snuffed?'The torches are out.':'The torches are lit.')};
 $('tale').addEventListener('keydown',e=>{if(e.key!=='Tab')return;const f=[...$('tale').querySelectorAll('button,a[href]')].filter(x=>!x.hidden),a=f[0],b=f[f.length-1];if(e.shiftKey&&(document.activeElement===a||document.activeElement===$('tname'))){b.focus();e.preventDefault()}else if(!e.shiftKey&&document.activeElement===b){a.focus();e.preventDefault()}});
@@ -127,32 +128,45 @@ let capT=0;function caption(t,ms=0){const h=$('here');clearTimeout(capT);h.textC
 
 /* ---------- drawing ---------- */
 const MOST=small?1.5e6:2.9e6;
-function size(){const cw=innerWidth,ch=innerHeight;up=cw<760||cw/ch<1.02;document.body.classList.toggle('up',up);let r=Math.min(devicePixelRatio||1,up?2:1.75);r=Math.min(r,Math.sqrt(MOST/(cw*ch)))*ratio;W=cw;H=ch;if(S){cv.width=Math.round(cw*r);cv.height=Math.round(ch*r)}for(const s of[$('scroll'),$('tale')])if(!s.hidden&&s.style.getPropertyValue('--h')!=='0px'&&s.style.getPropertyValue('--h'))s.style.setProperty('--h',s.querySelector('.words').offsetHeight+'px');
-  $('hint').textContent=up||coarse?'Slide up to walk, and hold to keep going. Slide sideways to look. Tap a painting to go to it.':'Scroll or hold W to walk, drag to look. Click a painting to go to it.'}
+let turned=0;function size(){const cw=innerWidth,ch=innerHeight;up=cw<760||cw/ch<1.02;document.body.classList.toggle('up',up);let r=Math.min(devicePixelRatio||1,up?2:1.75);r=Math.min(r,Math.sqrt(MOST/(cw*ch)))*ratio;W=cw;H=ch;if(S){cv.width=Math.round(cw*r);cv.height=Math.round(ch*r);const k=Gate.kind(cw/ch);if(mouth&&!lightOn&&k!==gk){const t=++turned;Promise.all([picture(`gate/${k}-sky.jpg`),picture(`gate/${k}-fire.jpg`)]).then(([a,c])=>{if(t!==turned||lightOn)return;S.setGatePic(k,a,c);gk=k}).catch(()=>{})}}for(const s of[$('scroll'),$('tale')])if(!s.hidden&&s.style.getPropertyValue('--h')!=='0px'&&s.style.getPropertyValue('--h'))s.style.setProperty('--h',s.querySelector('.words').offsetHeight+'px');
+  $('hint').textContent=coarse?'Slide up to walk. Slide across to look.':'Scroll to walk. Drag to look.'}
 let sndAt=0,markAt=0,pace=1/60,roomWas=null;const turns=new Map(),times=[];let top=1,topAt=0;
 const eyes=()=>F.eyes(W/H,look[0],look[1],calm.matches);
 const wobble=(now,n,j)=>{const i=(n%50+50)%50*2.1+j*1.3;return moving?1+.10*Math.sin(now*.0081+i)*Math.sin(now*.0127+i)+.05*Math.sin(now*.023+i*5):1};
+const DARK={n:0,sky:1,fire:1};
+// outside: the light breathes, the view leans a little towards your hand
+function outside(now,dt){const g=mouth[gk],asp=W/H,e=k=>1-Math.exp(-dt*k),q=ptr||calm.matches?[0,0]:lookGoal;look[0]+=(q[0]-look[0])*e(1.6);look[1]+=(q[1]-look[1])*e(1.6);const b=moving?Math.sin(now*.00042):0,lean=up?.05:.16,x=-look[0]*lean,y=look[1]*.05+b*.012;
+  cam={eye:[g.E[0]+x,g.E[1]+y,g.E[2]+.10+b*.03],at:[0,1,2].map(k=>g.E[k]+g.F[k]*7),tan:Gate.lens(g,asp),ox:0,oy:0,roll:0};
+  gateLight(now,dt);S.gate={z0:0,sky:1,fire:glowT,open:0,breeze:moving?1:0,mist:.3,motes:glowT*.9,layers:Gate.layers(cam.eye[2],gk)};S.draw(cam,cv.width,cv.height,T,[])}
+let glowT=0;const gateLight=(now,dt)=>{const w=moving?1+.09*Math.sin(now*.0061)*Math.sin(now*.0037+1.)+.06*Math.sin(now*.0143+2.)*Math.sin(now*.0021):1;glowT+=((ready?1.12:.22+.55*arrived)*w-glowT)*(1-Math.exp(-dt*(ready?1.6:3)))};
+// going in: one unbroken walk, from the stones outside to where your own feet take over
+let came=false;function walkIn(now,dt){const g=coming,r=g.way.step(dt,g.fast),l=g.way.look(calm.matches),en=eyes(),k=Gate.ss(l.k,.25,.95),q=Gate.ss(l.k,.93,1);gateLight(now,dt);if(r.foot)snd?.step(.8,false);
+  g.cam={eye:l.eye.map((v,i)=>i?v:v),at:l.at,tan:Gate.mix(g.tan,en.tan,k),ox:0,oy:0,roll:l.roll};if(q>0)for(const n of['eye','at'])g.cam[n]=g.cam[n].map((v,i)=>Gate.mix(v,en[n][i],q));
+  const z=g.cam.eye[2]-here0*L,has=S.rooms[Row.of(here0-1)]&&S.rooms[Row.of(here0-1)].tx.reach;g.open+=((has?Gate.ss(z,-5.2,-2.6):0)-g.open)*(1-Math.exp(-dt*7));outdoors=1-Gate.ss(z,-9.5,-3.5);blaze=1+1.5*(1-Gate.ss(l.k,.62,1));
+  if(z>1.15||r.done){S.gate=null}else S.gate={z0:here0*L,sky:Gate.mix(1,.55,Gate.ss(z,-8,-3)),fire:glowT*Gate.mix(1,.9,Gate.ss(z,-6,-2)),open:g.open,breeze:moving?1:0,mist:.3*(1-Gate.ss(z,-9,-6)),motes:glowT*.9*(1-Gate.ss(z,-7,-5)),layers:Gate.layers(z,gk).map(l=>[l[0],l[1]*(1-Gate.ss(z,-2.35,-1.35)),l[2]])};
+  if(r.done){coming=null;S.gate=null;blaze=1;came=true;inside()}}
+let outdoors=0,blaze=1;
 function frame(now){if(stopped)return;requestAnimationFrame(frame);const raw=(now-last)/1000||.016;last=now;if(document.hidden)return;pace+=(Math.min(.1,raw)-pace)*(Math.abs(raw-pace)>.03?.6:.2);const dt=pace; // an even stride, even when frames are not
   todo.shift()?.();
-  if(moving)T+=dt;const e=k=>1-Math.exp(-dt*k);pan+=(panGoal-pan)*e(5);for(const k of[0,1])look[k]+=((foc<0&&moving&&!ptr&&!talking?lookGoal[k]:0)-look[k])*e(2.4);
+  if(moving)T+=dt;if(!lightOn){if(mouth&&S.gateHas(gk))outside(now,dt);return}const e=k=>1-Math.exp(-dt*k);pan+=(panGoal-pan)*e(5);for(const k of[0,1])look[k]+=((foc<0&&moving&&!ptr&&!talking?lookGoal[k]:0)-look[k])*e(2.4);
   // light: torches catch one after another, then the paintings, nearest first
-  const me=F.me,m=foc>=0?fn:Row.slot(me.z),u=foc>=0?.5:me.z/L-m,slots=[];for(let n=m-1-(u<.45?1:0);n<=m+1+(u>.55?1:0);n++)slots.push({n,b:Row.of(n)});const on=[...new Set(slots.map(s=>s.b))];
-  if(lightOn){const s=(now-lightOn)/1000;S.flick=(n,j)=>{const c=calm.matches?1:clamp((s-.3-Math.abs(n-here0)*.45)/.7),q=calmT.get(n)??1;return c*q*(foc>=0?.55:1)*wobble(now,n,j)};for(const{n,b}of slots){const g=snuffed||blown.has(n)?0:1;calmT.set(n,(calmT.get(n)??g)+(g-(calmT.get(n)??g))*e(g?3:9));const k=clamp((s-.9-Math.abs(n-here0)*.5)/2.6);lit[b]=calm.matches?1:Walk.ease(k)*(1+.10*Math.sin(now*.02+b)*(1-k))}}
+  const me=F.me,m=foc>=0?fn:Row.slot(me.z),u=foc>=0?.5:me.z/L-m,slots=[];for(let n=coming?m-1:m-1-(u<.45?1:0);n<=m+1+(u>.55?1:0);n++)slots.push(coming&&n<m?{n,b:Row.of(n),back:9.25}:{n,b:Row.of(n)});const on=[...new Set(slots.map(s=>s.b))];
+  if(lightOn){const s=(now-lightOn)/1000;S.flick=(n,j)=>{const c=calm.matches||coming||s>99?1:clamp((s-.3-Math.abs(n-here0)*.45)/.7),q=calmT.get(n)??1;return c*q*(foc>=0?.55:1)*blaze*wobble(now,n,j)};for(const{n,b}of slots){const g=snuffed||blown.has(n)?0:1;calmT.set(n,(calmT.get(n)??g)+(g-(calmT.get(n)??g))*e(g?3:9));const k=clamp((s-(coming||came?2.6:.9)-Math.abs(n-here0)*.5)/3.4);lit[b]=calm.matches?1:Walk.ease(k)*(1+.10*Math.sin(now*.02+b)*(1-k))}}
   for(const i of on)dim[i]+=((foc<0||foc===i?1:.32)-dim[i])*e(1.8);
   // feet. A finger that stays up after a swipe keeps you walking
   if(ptr&&ptr.touch&&ptr.m>8&&foc<0&&lightOn&&!talking){const up_=(ptr.y-ptr.ly)/H;if(Math.abs(up_)>.09)push=Math.abs(push)<.5||push*up_<0?.5*Math.sign(up_):push}
-  if(foc<0&&lightOn&&!cutting&&!talking){const k=n=>keys.has(n)?1:0;let f=k('f')-k('b');const s=k('r')-k('l');if(Math.abs(push)>.02&&!f){f=clamp(push*2.2,-1,1);const v=F.speed()*dt*Math.sign(push);push=Math.abs(v)>=Math.abs(push)?0:push-v;push*=1-e(.35)}else if(f)push=0;
+  if(coming){walkIn(now,dt)}else if(foc<0&&lightOn&&!cutting&&!talking){const k=n=>keys.has(n)?1:0;let f=k('f')-k('b');const s=k('r')-k('l');if(Math.abs(push)>.02&&!f){f=clamp(push*2.2,-1,1);const v=F.speed()*dt*Math.sign(push);push=Math.abs(v)>=Math.abs(push)?0:push-v;push*=1-e(.35)}else if(f)push=0;
     if((f||s)&&F.route)F.stop();if(f||s)shutNote(false);const r=S.rooms[Row.of(m)],w=r&&r.hd.pool,st=F.step(dt,{fwd:f,side:s,turn:k('q')-k('e'),fast:k('run'),hold:!!ptr&&ptr.m>8&&(!ptr.touch||now-ptr.turned<650)});if(st.step)snd?.step(st.step,!!w&&Math.hypot(me.x-w.x,me.z-m*L-w.z)<4);
     if(st.arrived){spotAt=null;if(st.arrived.n!==null)settle(st.arrived.n)}else if(st.near!==null&&f>0)settle(st.near);
     const q=Row.slot(me.z);if(roomWas!==null&&Math.abs(q-roomWas)===1){const a=Row.of(roomWas),b=Row.of(q);if(q>roomWas?a===N-1:a===0&&b<2){Row.rounds++;if(Row.rounds<4)caption(['You have been here before.','Here again.','There is no way out. There is no need of one.'][Row.rounds-1],3600)}}roomWas=q}
-  const to=foc<0?eyes():frame_();if(shake>0){shake=Math.max(0,shake-dt*.8);to.eye[1]+=Math.sin(now*.06)*.012*shake;to.roll=(to.roll||0)+Math.sin(now*.043)*.004*shake}if(moveT<1){moveT=Math.min(1,moveT+dt/moveLen);cam=Walk.between(from,to,moveT)}else cam=to;
+  const to=coming?coming.cam:foc<0?eyes():frame_();if(shake>0){shake=Math.max(0,shake-dt*.8);to.eye[1]+=Math.sin(now*.06)*.012*shake;to.roll=(to.roll||0)+Math.sin(now*.043)*.004*shake}if(moveT<1){moveT=Math.min(1,moveT+dt/moveLen);cam=Walk.between(from,to,moveT)}else cam=to;
   for(const s of slots){const h=F.hung(s.n),w=foc>=0&&s.n===fn?Walk.stand(h,W,H,[0,0,W,H],1).turn:Walk.nod(h,cam.eye),t=turns.get(s.n)??0;s.turn=t+(w-t)*(moving?e(1.7):1);turns.set(s.n,s.turn)}if(turns.size>40)for(const n of turns.keys())if(Math.abs(n-m)>4){turns.delete(n);calmT.delete(n)}
   // only the painting nearest you moves at full speed
   for(const{n,b}of slots){const p=P[b];if(n!==slots.find(s=>s.b===b).n)continue;p.since+=dt;if(p.state!=='awake'||!lightOn)continue;const near=n===(foc>=0?fn:m);if(p.since>5||moving&&!talking&&p.since>(near?.031:.6)||moving&&talking&&p.since>.12&&near)paint(b)}
   const a=foc>=0?1:0;S.air+=((a?.0030:.0055)-S.air)*e(1.4);S.dust+=((a?.12:1)-S.dust)*e(1.4);
   spotOn+=((spotAt?1:0)-spotOn)*e(7);if(spotAt)S.spot=[...spotAt,spotOn*(F.route?1.5:1)];else S.spot[3]=spotOn;
   // something that can be pressed glows when you point at it, and very faintly when you stand close
-  if(hot&&now>hot.till)hot=null;let g=hot||over,ge=hot?1.5:over?1:0;if(!g&&foc<0&&lightOn&&!talking&&now-hintAt>240){hintAt=now;close_=null;let bd=4.2;for(const q of eggs()){const d=Math.hypot(q.w[0]-cam.eye[0],q.w[2]-cam.eye[2]);if(q.k!=='torch'&&d<bd){bd=d;close_=q}}}if(!g&&foc<0&&close_){g=close_;ge=.16+.10*Math.sin(now*.0021)}
+  if(hot&&now>hot.till)hot=null;let g=hot||over,ge=hot?1.5:over?1:0;if(!g&&foc<0&&lightOn&&!talking&&!coming&&now-hintAt>240){hintAt=now;close_=null;let bd=4.2;for(const q of eggs()){const d=Math.hypot(q.w[0]-cam.eye[0],q.w[2]-cam.eye[2]);if(q.k!=='torch'&&d<bd){bd=d;close_=q}}}if(!g&&foc<0&&close_){g=close_;ge=.16+.10*Math.sin(now*.0021)}
   if(g&&(!S.egg||S.egg.n!==g.n||S.egg.k!==g.k)&&S.eggOn<.03)S.egg={n:g.n,k:g.k,p:g.p,r:Math.max(.45,g.r*(g.k==='handle'?1.6:1.15))};const same=g&&S.egg&&S.egg.n===g.n&&S.egg.k===g.k;S.eggOn+=((same?ge:0)-S.eggOn)*e(same?6:14);
   glow(on);S.draw(cam,cv.width,cv.height,T,slots);
   if(foc>=0)tint(foc,now);
@@ -170,25 +184,25 @@ let shown=-1;
 function mark(){const m=foc>=0?fn:Row.slot(F.me.z+(Math.cos(F.me.h)>0?1.5:-1.5)),near=Row.of(m);[...$('marks').children].forEach((b,i)=>b.classList.toggle('near',i===near));if(hover<0&&!held){const i=foc>=0||Math.abs(PLACES[near].pos[2]+m*L-F.me.z)<5.5?near:-1;if(i!==shown){shown=i;if(i>=0)$('here').textContent=PLACES[i].name;$('here').classList.toggle('off',i<0)}}}
 let hover=-1;const hovered=i=>{if(held&&i>=0){clearTimeout(capT);held=false}hover=i;shown=i;if(i>=0){$('here').textContent=PLACES[i].name;$('here').classList.remove('off')}else markAt=0};
 function sound(now,slots){if(!snd||now-sndAt<110)return;sndAt=now;const g=Array(N).fill(0);let t=99;if(S)for(const{n,b}of slots){const r=S.rooms[b];if(!r)continue;const p=PLACES[b].pos,d=Math.hypot(cam.eye[0]-p[0],cam.eye[2]-p[2]-n*L);g[b]=Math.max(g[b],lit[b]*(foc>=0?(n===fn?1:.04):clamp(1.2-d/9,0,1)**1.7*.8));const f=r.hd.flames[0].p,q=calmT.get(n)??1;t=Math.min(t,Math.hypot(cam.eye[0]-f[0],cam.eye[2]-f[2]-n*L)+(1-q)*20)}else g[foc]=1;
-  snd.set({g:Object.fromEntries(PLACES.map((p,i)=>[p.key,g[i]])),v:Object.fromEntries(PLACES.map((p,i)=>[p.key,V[i]])),torch:(lightOn?1:0)*clamp(1.1-t/6,0,1)**1.6*(foc>=0?.35:1)});if(snd.playing)snd.tick()}
+  snd.set({g:Object.fromEntries(PLACES.map((p,i)=>[p.key,g[i]])),v:Object.fromEntries(PLACES.map((p,i)=>[p.key,V[i]])),torch:(lightOn?1:0)*clamp(1.1-t/6,0,1)**1.6*(foc>=0?.35:1),out:coming?outdoors:0});if(snd.playing)snd.tick()}
 
 /* ---------- hands ---------- */
 let ptr=null,seenAt=0;const xy=e=>[e.clientX/W*2-1,1-e.clientY/H*2];
 const frames=()=>{const m=Row.slot(F.me.z),o=[];for(let n=m-1;n<=m+1;n++){const b=Row.of(n);if(!S.rooms[b])continue;const h=S.hang(b,turns.get(n)??0);o.push({...h,n,pos:[h.pos[0],h.pos[1],h.pos[2]+n*L]})}return o};
 const under=e=>{if(!S||!cam)return{n:null};const d=Walk.ray(cam,W/H,...xy(e)),fr=frames(),p=Walk.pick(cam,fr,d),f=foc<0?F.ground(cam.eye,d):null,g=foc<0?under_(d):null;let n=p.i>=0?fr[p.i].n:null;const ft=f?Math.hypot(f[0]-cam.eye[0],f[1]-cam.eye[1],f[2]-cam.eye[2]):99;if(g&&(n===null||g.t<p.t))return{n:null,g};if(n!==null&&ft<p.t)n=null;return{n,f:n===null?f:null}};
-cv.addEventListener('pointerdown',e=>{if(!lightOn||e.button||ptr||talking)return;ptr={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,p:panGoal,m:0,turned:0,touch:e.pointerType!=='mouse',note:!$('note').hidden};cv.setPointerCapture(e.pointerId);if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur?.()});
-cv.addEventListener('pointermove',e=>{idle=0;if(!lightOn||talking)return;
+cv.addEventListener('pointerdown',e=>{if(!lightOn&&ready&&!e.button&&!talking){enter();return}if(coming){coming.fast=true;return}if(!lightOn||e.button||ptr||talking)return;ptr={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,p:panGoal,m:0,turned:0,touch:e.pointerType!=='mouse',note:!$('note').hidden};cv.setPointerCapture(e.pointerId);if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur?.()});
+cv.addEventListener('pointermove',e=>{idle=0;if((!lightOn||coming)&&e.pointerType==='mouse'){lookGoal=xy(e);if(!lightOn)cv.classList.toggle('over',ready);return}if(!lightOn||talking||coming)return;
   if(ptr){if(e.pointerId!==ptr.id)return;const dx=e.clientX-ptr.x,dy=e.clientY-ptr.y,ax=e.clientX-ptr.lx,ay=e.clientY-ptr.ly;ptr.lx=e.clientX;ptr.ly=e.clientY;const was=ptr.m;ptr.m=Math.max(ptr.m,Math.hypot(dx,dy));if(ptr.m<=8)return;if(was<=8){cv.classList.add('drag');over=null;shutNote(false);spotAt=F&&F.route&&F.route.n===null?spotAt:null}
     if(foc<0){const me=F.me;me.h+=ax/W*(up?1.5:1.9);if(Math.abs(ax)>Math.abs(ay)*.6)ptr.turned=performance.now();if(ptr.touch){if(Math.abs(ay)>Math.abs(ax)*.5){if(F.route)F.stop();push=clamp(push-ay/H*7,-2.4,2.4)}}else me.p=clamp(me.p+ay/H*1.1,-.75,.75);begun()}else if(fill&&frame_.slack)panGoal=clamp(ptr.p-dx/(W*.6),-1,1);return}
   if(e.pointerType==='mouse'){lookGoal=xy(e);const n=performance.now();if(n-seenAt<28)return;seenAt=n;const u=under(e);over=u.g||null;cv.classList.toggle('over',!fill&&(!!u.g||u.n!==null&&!(foc>=0&&u.n===fn)||!!u.f));if(!F?.route)spotAt=u.f||null}});
 const lift=e=>{const p=ptr;if(!p||e.pointerId!==p.id)return;ptr=null;cv.classList.remove('drag');if(p.m>8||e.type==='pointercancel')return;if(p.note){shutNote();return}if(fill)return sit(false);const u=under(e);if(u.g)press(u.g);else if(u.n!==null&&!(foc>=0&&u.n===fn))go(Row.of(u.n),u.n);else if(foc>=0&&u.n===null)leave(false);else if(u.f){begun();push=0;if(calm.matches||!moving)dark(()=>F.put(u.f[0],u.f[2]));else{spotAt=u.f;F.follow(u.f[0],u.f[2])}}};
 cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);cv.addEventListener('pointerleave',()=>{over=null;if(!F?.route)spotAt=null;lookGoal=[0,0]});
 let pull=0,pullAt=0;
-addEventListener('wheel',e=>{if(e.ctrlKey||!lightOn||!S||talking||$('scroll').contains(e.target)&&!fill)return;const d=(Math.abs(e.deltaY)>Math.abs(e.deltaX)?e.deltaY:e.deltaX)*(e.deltaMode?28:1);
+addEventListener('wheel',e=>{if(coming){coming.fast=true;return}if(!lightOn&&ready&&S&&!talking&&!e.ctrlKey&&e.deltaY<-30||!lightOn&&ready&&S&&!talking&&!e.ctrlKey&&e.deltaY>30){enter();return}if(e.ctrlKey||!lightOn||!S||talking||$('scroll').contains(e.target)&&!fill)return;const d=(Math.abs(e.deltaY)>Math.abs(e.deltaX)?e.deltaY:e.deltaX)*(e.deltaMode?28:1);
   if(foc>=0){if(fill)return;const n=performance.now();if(n-pullAt>400)pull=0;pullAt=n;pull+=d;if(pull<-160){pull=0;leave(false)}return}
   if(F.route)F.stop();push=clamp(push+clamp(d,-140,140)*.0062,-2.4,2.4);begun()},{passive:true});
 const KEY={ArrowUp:'f',KeyW:'f',ArrowDown:'b',KeyS:'b',KeyA:'l',KeyD:'r',ArrowLeft:'q',KeyQ:'q',ArrowRight:'e',KeyE:'e',ShiftLeft:'run',ShiftRight:'run'};
-addEventListener('keydown',e=>{idle=0;if(e.key==='Escape'&&talking){tale(false);return}if(talking||!lightOn||e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==='Escape'){if(!$('note').hidden)shutNote();else if(fill)sit(false);else if(S)leave();return}if(!S)return;const k=KEY[e.code]||KEY[e.key];
+addEventListener('keydown',e=>{idle=0;if(e.key==='Escape'&&talking){tale(false);return}if(talking||!lightOn||e.metaKey||e.ctrlKey||e.altKey)return;if(coming){if(e.key===' '||e.key==='Enter'||e.key==='Escape'||KEY[e.code])coming.fast=true;return}if(e.code==='KeyM'){hear(!(snd&&snd.playing));return}if(e.key==='Escape'){if(!$('note').hidden)shutNote();else if(fill)sit(false);else if(S)leave();return}if(!S)return;const k=KEY[e.code]||KEY[e.key];
   if(foc>=0){if(k==='b'&&!fill&&!e.repeat){leave(false);e.preventDefault()}return}
   if(k){keys.add(k);if(k!=='run'){e.preventDefault();begun()}return}
   const on=e.target===document.body||e.target===cv||e.target===root;if(on&&(e.key==='Enter'||e.key===' ')){const g=eggs().filter(q=>{const d=Math.hypot(q.w[0]-cam.eye[0],q.w[2]-cam.eye[2]);return d<5&&Math.abs(Walk.turnTo(F.me.h,F.headTo(q.w[0],q.w[2])))<.30&&sees(q.w)}).sort((a,b)=>Math.abs(Walk.turnTo(F.me.h,F.headTo(a.w[0],a.w[2])))-Math.abs(Walk.turnTo(F.me.h,F.headTo(b.w[0],b.w[2]))))[0],n=F.facing(.6,9);if(n!==null&&(!g||F.facing(.12,9)!==null)){go(Row.of(n),n);e.preventDefault()}else if(g){press(g);e.preventDefault()}}
@@ -199,17 +213,32 @@ $('back').onclick=()=>leave();$('fill').onclick=()=>sit(true);$('leave').onclick
 $('again').onclick=()=>{const i=foc;P[i].state='asleep';P[i].tries=0;wake(i);fillScroll(i);unroll($('scroll'),true);$('name').focus({preventScroll:true})};
 $('ful').onclick=()=>{const no=()=>say('Full screen is not available here.');try{const r=document.fullscreenElement?document.exitFullscreen():root.requestFullscreen?.();r?r.catch?.(no):no()}catch{no()}};
 $('mov').onclick=()=>{moving=!moving;$('mov').setAttribute('aria-pressed',moving);say(moving?'The paintings are moving.':'Everything is still.')};
-const hear=v=>{try{if(v&&!snd){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;actx=new A();snd=Sound(actx)}snd?.on(v)}catch(e){snd=null}$('snd').setAttribute('aria-pressed',!!(v&&snd))};
-$('snd').onclick=()=>hear(!(snd&&snd.playing));
+let vol=.75;try{const v=parseFloat(localStorage.getItem('zencave.volume'));if(v>=0&&v<=1)vol=v}catch{}
+const hear=v=>{try{if(v&&!snd){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;actx=new A();snd=Sound(actx)}if(v&&vol<.02)loud(.5);snd?.volume?.(vol);snd?.on(v)}catch(e){snd=null}bell()};
+const bell=()=>{const on=lightOn||snd?!!(snd&&snd.playing)&&vol>.01:vol>.01;$('snd').setAttribute('aria-pressed',on);$('vol').classList.toggle('quiet',!on);const e=$('volume');e.style.setProperty('--v',vol);e.setAttribute('aria-valuenow',Math.round(vol*100));e.setAttribute('aria-valuetext',vol<.02?'Silent':Math.round(vol*100)+' percent')};
+function loud(v){vol=clamp(v);try{localStorage.setItem('zencave.volume',vol.toFixed(2))}catch{}snd?.volume?.(vol);if(lightOn&&vol>.01&&!(snd&&snd.playing))hear(true);else bell()}
+// the bell hangs on a cord with a pebble on it: lift the pebble for more
+{const box=$('vol'),e=$('volume');let t=0,id=null,by='',shy=false;const open=v=>{clearTimeout(t);box.classList.toggle('open',v);$('snd').setAttribute('aria-expanded',v)},later_=ms=>{clearTimeout(t);t=setTimeout(()=>{if(id===null&&!box.contains(document.activeElement))open(false)},ms)};
+  const at=ev=>{const r=e.getBoundingClientRect();loud(1-(ev.clientY-r.top-16)/Math.max(1,r.height-32))};
+  box.onpointerenter=ev=>{if(ev.pointerType==='mouse')open(true)};box.onpointerleave=ev=>{if(ev.pointerType==='mouse')later_(500)};box.addEventListener('focusin',()=>{if(by!=='touch'&&!shy)open(true)});box.addEventListener('focusout',()=>later_(200));
+  $('snd').onpointerdown=ev=>{by=ev.pointerType};$('snd').onclick=()=>{if(!box.classList.contains('open')){open(true);if(by==='touch')later_(6000);return}if(lightOn)hear(!(snd&&snd.playing));else loud(vol>.01?0:.75)};
+  e.onpointerdown=ev=>{if(ev.button)return;id=ev.pointerId;try{e.setPointerCapture(id)}catch{}e.classList.add('held');at(ev);ev.preventDefault();e.focus({preventScroll:true})};e.onpointermove=ev=>{if(ev.pointerId===id)at(ev)};e.onpointerup=e.onpointercancel=ev=>{if(ev.pointerId!==id)return;id=null;e.classList.remove('held');snd?.tap?.();if(ev.pointerType!=='mouse'){e.blur();later_(2500)}};
+  e.onkeydown=ev=>{const d={ArrowUp:.05,ArrowRight:.05,ArrowDown:-.05,ArrowLeft:-.05,PageUp:.2,PageDown:-.2}[ev.key];if(d)loud(vol+d);else if(ev.key==='Home')loud(0);else if(ev.key==='End')loud(1);else if(ev.key==='Escape'){shy=true;$('snd').focus();shy=false;open(false)}else return;ev.preventDefault();ev.stopPropagation()};
+  addEventListener('pointerdown',ev=>{if(!box.contains(ev.target))open(false)},true)}
 document.addEventListener('visibilitychange',()=>{keys.clear();last=performance.now();if(actx)document.hidden?actx.suspend():snd?.playing&&actx.resume()});
 
 /* ---------- begin ---------- */
 $('marks').append(...PLACES.map((p,i)=>{const b=document.createElement('button');b.innerHTML=Marks.svg(p.mark);b.setAttribute('aria-label',p.name);b.onclick=()=>go(i);b.onpointerenter=e=>{if(e.pointerType==='mouse')hovered(i)};b.onpointerleave=()=>hovered(-1);b.onfocus=()=>hovered(i);b.onblur=()=>hovered(-1);return b}));
 $('mov').setAttribute('aria-pressed',moving);
-function enter(withSound){if(lightOn||!ready)return;hear(withSound);lightOn=performance.now();document.body.classList.add('lit');$('gate').classList.add('gone');$('gate').inert=true;setTimeout(()=>{$('gate').hidden=true},1200);$('tools').hidden=false;$('trail').hidden=false;
-  const h=byHash();if(S){$('hint').hidden=false;setTimeout(()=>$('hint').classList.add('gone'),14000);say('The cave is lit. Ten paintings hang along it.');tend();if(h>=0)setTimeout(()=>{if(foc<0&&!walked)go(h)},calm.matches?100:2400)}else flat(Math.max(0,h))}
-$('enter').onclick=()=>enter(true);$('quiet').onclick=()=>enter(false);
-const open_=()=>{ready=true;$('load').hidden=true;$('wait').textContent='';$('enter').disabled=$('quiet').disabled=false;if(!talking)$('enter').focus({preventScroll:true})};
+function enter(){if(lightOn||!ready)return;lightOn=performance.now();hear(vol>.01);document.body.classList.add('lit');$('gate').classList.add('gone');$('gate').inert=true;setTimeout(()=>{$('gate').hidden=true},1600);
+  if(!S){document.body.classList.add('in');flat(Math.max(0,byHash()));return}
+  tend();const en=()=>eyes();
+  if(calm.matches||!mouth||!S.gateHas(gk)){dark(async()=>{S.gate=null;came=true;S.dropGate()}).then(inside);return}
+  lightOn+=900;coming={way:Gate.way(mouth[gk],en()),tan:cam?cam.tan:Gate.lens(mouth[gk],W/H),cam,open:0,fast:false};coming.way.step(1e-6);say('You walk in.')}
+// your own feet from here
+function inside(){S.dropGate();document.body.classList.add('in');$('trail').hidden=false;markAt=0;say('Paintings hang along the walls.');const h=byHash();setTimeout(()=>{if(!walked&&foc<0&&!talking){$('hint').hidden=false;setTimeout(()=>$('hint').classList.add('gone'),9000)}},2600);if(h>=0&&foc<0&&!walked)go(h);else $('cave').focus?.({preventScroll:true})}
+$('enter').onclick=()=>enter();
+const open_=()=>{ready=true;root.style.setProperty('--near',1);$('gate').removeAttribute('aria-busy');document.body.classList.add('ready');$('wait').textContent='';$('enter').disabled=false;if(!talking)$('enter').focus({preventScroll:true})};
 
 /* one painting at a time, for devices without 3D */
 const fc=document.createElement('canvas');let fctx=null,fimg=null,fpx=null,fkey=-1;fc.id='pic';fc.setAttribute('role','img');
@@ -218,17 +247,20 @@ function flat(i){const was=foc;document.body.classList.add('flat','at');foc=i;fi
 function flatFrame(now){requestAnimationFrame(flatFrame);const dt=Math.min(.1,(now-last)/1000||0);if(now-last<32)return;last=now;if(document.hidden||foc<0||talking)return;const p=P[foc];if(moving)T+=dt;p.since+=dt;if(p.state!=='awake')return;if(moving||p.since>5)paint(foc);if(!p.out)return;
   if(fkey!==foc){fkey=foc;fc.width=p.W;fc.height=p.H;fimg=fctx.createImageData(p.W,p.H);fpx=new Uint32Array(fimg.data.buffer)}const o=new Uint32Array(p.out.buffer),m=p.la;for(let i=0;i<fpx.length;i++)fpx[i]=o[m[i*2]|m[i*2+1]<<8];p.spare=p.out;p.out=null;fctx.putImageData(fimg,0,0);sound(now)}
 
-const fail=e=>{console.warn(e);$('load').hidden=true;$('wait').textContent='The cave did not load. Check the connection, then reload the page to try again.'};
+const fail=e=>{console.warn(e);document.body.classList.add('failed');$('wait').textContent='The cave did not load. Check the connection, then reload the page to try again.'};
 async function begin(){
   first=Math.max(0,byHash());easel();for(const n of['paper','pebble','slab','line','rub'])new Image().src='look/'+n+'.webp';
   try{gl=cv.getContext('webgl',{antialias:!small||(devicePixelRatio||1)<2,alpha:false,powerPreference:'high-performance'});if(gl&&gl.getParameter(gl.MAX_TEXTURE_SIZE)>=2048){S=Cave.make(gl,PLACES,{simple:small});if(small)S.mir=.35}}catch(e){console.warn(e);S=null}
   size();addEventListener('resize',size);
-  if(!S){$('lead').textContent='This device can’t draw the cave in 3D, so the paintings come to you one at a time.';$('enter').lastElementChild.textContent='Show the paintings';open_();requestAnimationFrame(flatFrame);return}
-  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();stopped=true;$('veil').classList.add('cut');tale(false);for(const i of['scroll','trail','tools','hint','leave','note'])$(i).hidden=true;$('gate').hidden=false;$('gate').inert=false;$('gate').classList.remove('gone');$('lead').textContent='The device ran short of memory and the torches went out.';$('enter').hidden=$('quiet').hidden=$('ask').hidden=true;$('wait').textContent='Reload the page to light them again.';hear(false)});
-  try{const b=first;need.push('room/room'+b+'.bin','room/relief'+b+'.jpg','room/stone'+b+'.jpg','room/reach'+b+'.jpg','paint/'+PLACES[b].key+'.jpg');progress();
-    const[grain,marks,ok]=await Promise.all([picture('look/grain.jpg'),picture('look/scratches.webp').catch(()=>null),carry(b)]);if(!ok)throw Error('the first room did not load');S.setGrain(grain);if(marks)S.setMarks(marks,CELLS);
+  if(!S){document.body.classList.add('plain');open_();requestAnimationFrame(flatFrame);return}
+  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();stopped=true;$('veil').classList.add('cut');tale(false);for(const i of['scroll','trail','tools','hint','leave','note'])$(i).hidden=true;$('gate').hidden=false;$('gate').inert=false;$('gate').classList.remove('gone');$('lead').textContent='The torches went out.';$('enter').hidden=true;$('wait').textContent='Reload to light them again.';hear(false)});
+  try{const b=first;gk=Gate.kind(W/H);need.push('gate/gate.bin',...[gk,...Gate.STEPS.map(s=>s[0])].flatMap(k=>[`gate/${k}-sky.jpg`,`gate/${k}-fire.jpg`]),'room/room'+b+'.bin','room/relief'+b+'.jpg','room/stone'+b+'.jpg','room/reach'+b+'.jpg','paint/'+PLACES[b].key+'.jpg');progress();
+    const face=k=>Promise.all([picture(`gate/${k}-sky.jpg`),picture(`gate/${k}-fire.jpg`)]).then(([a,c])=>S.setGatePic(k,a,c));
+    // the mouth first: it is what there is to see while the rest is carried in. Without it the way in is simply shorter
+    const front=bytes('gate/gate.bin').then(Gate.open).then(async g=>{S.setGate(g);await face(gk);mouth=g;last=performance.now();requestAnimationFrame(t=>{last=t;frame(t)});requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.add('drawn')));await Promise.all(Gate.STEPS.map(s=>face(s[0])))}).catch(e=>{console.warn('gate',e);if(!mouth)requestAnimationFrame(t=>{last=t;frame(t)});mouth=null});
+    const[grain,marks,ok]=await Promise.all([picture('look/grain.jpg'),picture('look/scratches.webp').catch(()=>null),carry(b)]);await front;if(!ok)throw Error('the first room did not load');S.setGrain(grain);if(marks)S.setMarks(marks,CELLS);
     Row=World.make(N,b);F=Walk.make(S,Row,PLACES);F.me.h=mix(F.me.h,F.headTo(PLACES[b].pos[0],PLACES[b].pos[2]),up?.75:.35);
-    S.flick=()=>0;open_();wake(b);tend();requestAnimationFrame(t=>{last=t;frame(t)});
+    S.flick=()=>0;open_();wake(b);tend();
   }catch(e){fail(e)}}
 begin();
 }

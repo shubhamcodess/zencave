@@ -1,43 +1,44 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Cave of living paintings</title>
-<meta name="description" content="Walk an endless cave lit by ten living paintings. None of them is a video: each is one still picture whose colours never stop moving.">
+<title>Zen Cave</title>
+<meta name="description" content="The hill has kept a light on.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#050506">
+<meta name="theme-color" content="#0b0d14">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Cave of living paintings">
-<meta property="og:description" content="An endless cave, ten paintings, and not one frame of video. Only the colours move.">
+<meta property="og:site_name" content="Zen Cave">
+<meta property="og:title" content="Zen Cave">
+<meta property="og:description" content="The hill has kept a light on.">
 <meta property="og:url" content="https://shubhamcodess.github.io/zencave/">
 <meta property="og:image" content="https://shubhamcodess.github.io/zencave/look/share.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A dark stone cave where a glowing painting of a night sky lights the rock around it">
+<meta property="og:image:alt" content="The mouth of a cave at dusk, with ferns and stepping stones before it and a warm light deep inside">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://shubhamcodess.github.io/zencave/">
 <link rel="icon" href="look/icon.svg" type="image/svg+xml"><link rel="icon" href="look/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="look/icon-180.png">
 <link rel="preload" href="look/fell.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="preload" as="image" href="gate/wide-sky.jpg" media="(min-aspect-ratio: 92/100)"><link rel="preload" as="image" href="gate/tall-sky.jpg" media="(max-aspect-ratio: 92/100)">
 </head><body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><filter id="rough" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".11" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.6" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 <canvas id="cave" aria-hidden="true"></canvas>
 <div id="veil" aria-hidden="true"></div>
 
 <section id="gate" aria-labelledby="title">
-  <h1 id="title">A cave of living paintings</h1>
-  <p id="lead">The torches burn low in here. The paintings light the rest.</p>
-  <div class="go">
-    <button id="enter" disabled><svg viewBox="0 0 80 80" aria-hidden="true"><circle class="h" cx="40" cy="46" r="30"/><path class="a" d="M40 66C25 66 24 50 34 42C41 36 38 26 45 16C46 28 58 38 56 52C55 61 49 66 40 66Z"/><path class="b" d="M40 66C32 66 32 57 38 52C42 48 41 43 43 38C46 45 50 50 49 57C48 63 45 66 40 66Z"/></svg><span>Light the cave</span></button>
-    <div id="load" role="progressbar" aria-label="Loading the cave" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
-    <div class="two"><button id="quiet" class="stone" disabled><span>Without sound</span></button><button id="ask" class="stone"><span>What is this place?</span></button></div>
+  <div id="dusk" aria-hidden="true"><i class="sky"></i><i class="fire"></i></div>
+  <div class="door">
+    <h1 id="title" aria-label="Zen Cave"><i class="mark" aria-hidden="true"></i><i class="word" aria-hidden="true"></i></h1>
+    <p id="lead">The hill has kept a light on.</p>
+    <button id="enter" disabled><span>Come in</span></button>
+    <p id="wait" role="status"></p>
   </div>
-  <p id="wait" role="status">Carrying in the stone</p>
 </section>
 
 <nav id="trail" aria-label="Paintings" hidden><p id="here" aria-hidden="true"></p><div id="marks"></div></nav>
 <p id="hint" hidden></p>
 
-<div id="tools" hidden>
-  <button id="abt" aria-label="What is this place?"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M12 10C18 8 26 11 32 9C31 17 33 26 32 34C26 35 18 32 12 34C13 26 11 18 12 10M17 17C20 16 24 18 27 17M17 22C20 21 24 23 27 22M17 27C19 26 21 28 23 27"/></svg></button>
-  <button id="snd" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M14 27C14 20 16 13 22 13S30 20 30 27L32 30H12Z"/><path d="M19.500 33.500C20.500 35.600 23.500 35.600 24.500 33.500M22 13V10"/><path class="on" d="M34.500 16C37 20 37 25 35.500 28M9.500 16C7 20 7 25 8.500 28"/><path class="off" d="M10 36L35 9"/></svg></button>
+<div id="tools">
+  <button id="abt" aria-label="About this place"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M12 10C18 8 26 11 32 9C31 17 33 26 32 34C26 35 18 32 12 34C13 26 11 18 12 10M17 17C20 16 24 18 27 17M17 22C20 21 24 23 27 22M17 27C19 26 21 28 23 27"/></svg></button>
+  <div id="vol"><button id="snd" aria-pressed="true" aria-label="Sound" aria-expanded="false" aria-controls="volume"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M14 27C14 20 16 13 22 13S30 20 30 27L32 30H12Z"/><path d="M19.500 33.500C20.500 35.600 23.500 35.600 24.500 33.500M22 13V10"/><path class="on" d="M34.500 16C37 20 37 25 35.500 28M9.500 16C7 20 7 25 8.500 28"/><path class="off" d="M10 36L35 9"/></svg></button><div id="volume" role="slider" tabindex="0" aria-label="Volume" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="75"><i class="cord"></i><i class="lit_"></i><b></b></div></div>
   <button id="mov" aria-pressed="true" aria-label="Movement"><svg viewBox="0 0 44 44" aria-hidden="true"><path class="on" d="M8 17C13 12 17 22 22 17S31 12 36 17M8 24C13 19 17 29 22 24S31 19 36 24M8 31C13 26 17 36 22 31S31 26 36 31"/><path class="off" d="M8 17H36M8 24H36M8 31H36"/></svg></button>
   <button id="ful" aria-label="Full screen"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M10 17V11H17M27 11H34V17M34 27V33H27M17 33H10V27"/></svg></button>
 </div>
@@ -77,5 +78,5 @@
 <p id="say" class="sr" role="status"></p>
 <noscript><p style="position:fixed;inset:auto 0 30%;text-align:center">The cave needs JavaScript to be lit.</p></noscript>
 
-<script src="js/scene.js"></script><script src="js/places.js"></script><script src="js/world.js"></script><script src="js/walk.js"></script><script src="js/marks.js"></script><script src="js/sound.js"></script><script src="js/app.js"></script>
+<script src="js/gate.js"></script><script src="js/scene.js"></script><script src="js/places.js"></script><script src="js/world.js"></script><script src="js/walk.js"></script><script src="js/marks.js"></script><script src="js/sound.js"></script><script src="js/app.js"></script>
 </body></html>

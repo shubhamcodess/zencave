@@ -1,6 +1,6 @@
 // walks round the endless cave for a long time, both ways, and watches that nothing piles up
 const t=require('./e2e.js'),{w,d,cv,run,quick,shot,ev,key,wait,ok,x}=t,$=i=>d.getElementById(i);
-(async()=>{for(let i=0;i<200&&$('enter').disabled;i++)await wait(100);ok('opens',!$('enter').disabled);$('enter').click();await quick(6);
+(async()=>{for(let i=0;i<200&&$('enter').disabled;i++)await wait(100);ok('opens',!$('enter').disabled);$('enter').click();await t.inside();
 const seen=[],held=[];let last=null,opened=[],stuck=0,lz=0;const log=()=>{const q=x(),m=q.Row.slot(q.F.me.z);if(m!==last){last=m;seen.push(q.Row.of(m));held.push([q.S.held.buffers,q.S.held.textures,q.R.filter(r=>r.state==='here').length,q.P.filter(p=>p.state==='awake').length,q.Row.size,q.turns.size,t.bitmaps(),Math.round(process.memoryUsage().arrayBuffers/1e6)])}if(q.foc>=0){opened.push(q.foc);$('back').click()}};
 const go=async(k,rooms)=>{key(d.body,k);const n=seen.length;let c=0;while(seen.length<n+rooms&&c<rooms*60){await quick(1.5,()=>{log();return false});await wait(15);c++;const z=x().F.me.z;if(Math.abs(z-lz)<.02)stuck++;lz=z}key(d.body,k,'keyup');return c};
 const a=await go('w',+(process.env.ROOMS||34));ok('walks on and on',seen.length>=+(process.env.ROOMS||34),seen.join(' ')+' in '+a+' s, stood still '+stuck+' s');ok('paintings opened on the way',opened.length>8,opened.join(' '));

@@ -58,7 +58,7 @@ const ROCK_F = `
 #endif
 ` + COMMON + LIGHT + GRAIN + `
 varying vec3 vP,vN;varying vec2 vU;varying float vA;
-uniform sampler2D tStone,tRelief,tReach,tPic,tMarks;uniform float uCut,uFine,uIn;uniform vec4 uSpot,uMk,uCell;uniform float uMkS;
+uniform sampler2D tStone,tRelief,tReach,tPic,tMarks;uniform float uCut,uFine,uIn,uBack;uniform vec4 uSpot,uMk,uCell;uniform float uMkS;
 vec3 lod(sampler2D t,vec2 u,float l){
 #ifdef GL_EXT_shader_texture_lod
   return texture2DLodEXT(t,u,l).rgb;
@@ -74,7 +74,7 @@ vec3 mirror(vec3 P,vec3 r,float rough){
   return undo(lod(tPic,clamp(vec2(q.x+.5,.5-q.y),.02,.98),clamp(log2(1.+rough*d*620.),0.,8.)))*e.x*e.y;
 }
 void main(){
-  if(vP.y<uCut)discard;
+  if(vP.y<uCut||vP.z<uBack)discard;
   vec2 U=vec2(mix(uIn,1.-uIn,vU.x),vU.y);
   vec3 rl=texture2D(tRelief,U).rgb,al=texture2D(tStone,U).rgb,ra=texture2D(tReach,vU).rgb;al*=al;al=mix(al,sqrt(al)*al,.2);
   // the fine grain is laid on from three sides, so it never stretches
@@ -142,19 +142,51 @@ void main(){vec3 p=aD.xyz+vec3(sin(uT*.11+aD.w*40.),sin(uT*.07+aD.w*71.)*.7,cos(
 const DUST_F = `precision highp float;varying vec3 vC;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vC*smoothstep(1.,.0,d),1.);}`;
 // a torch flame: three tongues of paint, one inside the other, pushed about by slow noise
 const FLAME_V = `attribute vec2 aPos;uniform mat4 uVP;uniform vec3 uAt,uSide;uniform float uS;varying vec2 vU;void main(){vU=vec2(aPos.x*1.1,aPos.y*1.0+.62);gl_Position=uVP*vec4(uAt+uSide*vU.x*uS+vec3(0.,vU.y*uS,0.),1.);}`;
-const FLAME_F = `precision highp float;varying vec2 vU;uniform float uT,uOn,uCut2;
-float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
-float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
-float tongue(vec2 u,float k){float y=u.y/(1.12*k);if(y<-.12||y>1.)return 0.;float w=.30*k*pow(max(y+.12,0.),.45)*pow(1.-y,.85)*1.55;return smoothstep(w,w*.35,abs(u.x));}
+const FLAME_F = `precision highp float;varying vec2 vU;uniform float uT,uOn;
+float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
+float fb(vec2 p){return n(p)*.54+n(p*2.03+7.1)*.28+n(p*4.1+3.7)*.13+n(p*8.3)*.05;}
 void main(){
-  vec2 u=vU;float y=max(u.y,0.);
-  u.x+=(n(vec2(2.,y*2.6-uT*1.9))-.5)*.42*y+(n(vec2(u.x*3.+7.,y*5.5-uT*3.4))-.5)*.20*y;
-  float k=.86+.22*n(vec2(uT*2.3,3.));
-  float a=tongue(u,k),b=tongue(u+vec2(.012,-.01),k*.74),c=tongue(u+vec2(-.01,-.02),k*.44);
-  vec3 col=vec3(.50,.085,.012)*a+vec3(1.0,.36,.05)*b+vec3(1.3,1.0,.50)*c;
-  float d=length(vU*vec2(1.,.8)-vec2(0.,.22));col+=vec3(1.,.42,.12)*(.085*exp(-d*d*7.))*max(0.,1.-d*1.02);
-  gl_FragColor=vec4((1.-exp(-3.*col*uOn)),1.);
+  float t=uT;vec2 u=vU*vec2(.80,1.)+vec2(0.,.05);float y=u.y/1.16;
+  // the whole flame leans and stretches; hot gas climbs faster the higher it is
+  float lean=(fb(vec2(t*.55,3.))-.5)*.62,tall=.80+.42*n(vec2(t*1.7,9.));u.x-=lean*y*abs(y)*1.0;y=y>0.?y/tall:y;
+  float ry=u.y*1.55-t*2.15;vec2 q=vec2(u.x*3.1,ry);
+  vec2 w=vec2(fb(q+vec2(1.7,0.)),fb(q*1.1+vec2(9.2,4.)))-.5;u.x+=w.x*.52*smoothstep(-.05,.9,y);
+  float a=fb(vec2(u.x*4.6,u.y*1.75-t*2.75)+w*1.5),b=fb(vec2(u.x*9.5+4.,u.y*3.1-t*3.9)+w*2.2);
+  float wide=.30*pow(max(y+.09,0.),.46)*pow(max(1.-y*.90,0.),.78)*2.05,s=abs(u.x)/max(wide,.001);
+  // heat falls off towards the edge and the top, and the smoke eats into it from outside
+  float f=(1.-s*s)*1.05+.18-y*.62+(a-.5)*(1.05+1.9*y)+(b-.5)*(.25+.75*y);f*=smoothstep(-.085,.06,y)*smoothstep(1.22,.75,y);
+  f=clamp(f,0.,1.35);float edge=smoothstep(.10,.42,f);
+  // thin sheets glow brightest where they are seen edge on
+  float sheet=.72+.55*pow(1.-abs(2.*b-1.),3.);
+  vec3 c=vec3(1.15,.20,.018)*edge*.55+vec3(1.5,.62,.10)*smoothstep(.30,.80,f)*.95+vec3(1.3,1.02,.48)*smoothstep(.66,1.18,f)*1.05;c*=sheet;
+  c*=mix(.34,1.,smoothstep(-.03,.24,y));c+=vec3(.05,.08,.26)*edge*smoothstep(.09,-.03,y)*.35; // clear and bluish at the root
+  // sparks
+  for(int i=0;i<5;i++){float k=float(i),l=fract(t*(.42+.09*k)+k*.37),id=floor(t*(.42+.09*k)+k*.37);vec2 p=vec2((h(vec2(id,k))-.5)*.34+sin(l*7.+k*2.)*.07+lean*l*.9,.25+l*1.25);float d=length((vU-p)*vec2(1.,.72));c+=vec3(1.4,.50,.10)*exp(-d*d*9000.)*(1.-l)*step(.35,h(vec2(k,id+4.)))*2.;}
+  float d=length(vU*vec2(1.,.78)-vec2(0.,.30));c+=vec3(1.,.40,.11)*(.075*exp(-d*d*6.))*max(0.,1.-d*.98)*(.8+.4*tall);
+  gl_FragColor=vec4(1.-exp(-2.6*c*uOn),1.);
 }`;
+// the mouth of the cave, from outside: a picture laid over its own shape, so that it opens up as you walk into it. Two lights: the sky's, and the fire's from inside
+const GATE_V = `attribute vec3 aPos;attribute vec3 aUV;uniform mat4 uVP;varying vec3 vP,vU;void main(){vP=aPos;vU=aUV;gl_Position=uVP*vec4(aPos,1.);}`;
+const GATE_F = `precision highp float;varying vec3 vP,vU;uniform sampler2D tSky,tWarm,tGrain;uniform vec3 uEye;uniform vec4 uK;uniform float uT,uOpen,uEdge; // uK: sky, fire, all, breeze
+vec3 show(vec3 x){return pow(1.-exp(-3.*max(x,0.)),vec3(1./1.8));}
+vec3 undo(vec3 c){return -log(1.-pow(min(c,.985),vec3(1.8)))/3.;}
+void main(){
+  vec2 u=vU.xy+vU.z*uK.w*vec2(sin(uT*1.3+vP.x*2.1+vP.y*1.3)+.5*sin(uT*2.9+vP.x*7.),cos(uT*1.1+vP.z*2.+vP.x*1.7))*vec2(.0011,.0008);
+  vec3 c=undo(texture2D(tSky,u).rgb)*uK.x+undo(texture2D(tWarm,u).rgb)*uK.y;
+  float a=uK.z*mix(1.,1.-smoothstep(-1.15,-.25,vP.z),uOpen);
+  vec2 e=min(vU.xy,1.-vU.xy);a*=mix(1.,smoothstep(0.,mix(.03,.13,uEdge),min(e.x,e.y)),step(-.5,uEdge));
+  float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);
+  gl_FragColor=vec4(show(c)+(n-.5)/160.,a);
+}`;
+// breath of the ground: thin sheets of mist, standing one behind the other
+const MIST_V = `attribute vec2 aPos;uniform mat4 uVP;uniform vec4 uAt;varying vec2 vU;varying vec3 vP;void main(){vU=aPos;vP=vec3(uAt.x+aPos.x*uAt.w,uAt.y+aPos.y*.95,uAt.z);gl_Position=uVP*vec4(vP,1.);}`;
+const MIST_F = `precision highp float;varying vec2 vU;varying vec3 vP;uniform sampler2D tGrain;uniform float uT,uOn;uniform vec3 uSky,uFire;
+void main(){vec2 q=vP.xy*vec2(.085,.17)+vec2(vP.z*.37+uT*.011,vP.z*.21);float n=texture2D(tGrain,q).b*.62+texture2D(tGrain,q*2.1+vec2(uT*.013,-uT*.004)).b*.38;
+  float a=smoothstep(.40,.72,n)*smoothstep(1.,.35,abs(vU.x))*smoothstep(1.,-.35,vU.y)*smoothstep(-1.,-.55,vU.y)*uOn;float f=exp(-pow((vP.x-.7)/1.5,2.));gl_FragColor=vec4((uSky+uFire*f)*a,a*.85);}`;
+// sparks that wander out of the dark
+const MOTE_V = `attribute vec4 aD;uniform mat4 uVP;uniform float uT,uPx;varying float vA;void main(){float t=fract(uT*.021*(.6+aD.w)+aD.w*7.),k=aD.w*40.;vec3 p=vec3(aD.x+sin(uT*.5+k)*.35+sin(uT*.23+k*2.)*.5,aD.y+t*1.5+sin(uT*.7+k)*.15,aD.z-t*2.2);vA=sin(3.1416*t)*(.35+.65*pow(.5+.5*sin(uT*(1.1+aD.w)+k*3.),2.));vec4 q=uVP*vec4(p,1.);gl_Position=q;gl_PointSize=clamp(uPx*.034/q.w,1.5,26.);}`;
+const MOTE_F = `precision mediump float;varying float vA;uniform float uOn;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.58,.20)*(exp(-d*d*22.)*1.3+exp(-d*d*4.)*.16*(1.-d*d))*max(0.,1.-d)*vA*uOn,1.);}`;
 const PIC_V = `attribute vec2 aPos;varying vec2 vU;void main(){vU=aPos*.5+.5;gl_Position=vec4(aPos,0.,1.);}`;
 // the slot trick on the graphics chip: each pixel of the map holds a slot number, and a 256 x 256 table holds that slot's color right now
 const PIC_F = `precision highp float;varying vec2 vU;uniform sampler2D tMap,tTab;uniform vec2 uSz;
@@ -177,8 +209,8 @@ function make(gl,places,o={}){
     gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
     const u={},a={};for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){const n=gl.getActiveUniform(p,i).name;u[n.replace('[0]','')]=gl.getUniformLocation(p,n)}
     for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_ATTRIBUTES);i++){const n=gl.getActiveAttrib(p,i).name;a[n]=gl.getAttribLocation(p,n)}return{p,u,a}};
-  const P={rock:prog(ROCK_V,ROCK_F),prop:prog(PROP_V,PROP_F),water:prog(WATER_V,WATER_F),panel:prog(PANEL_V,PANEL_F),dust:prog(DUST_V,DUST_F),flame:prog(FLAME_V,FLAME_F),pic:prog(PIC_V,PIC_F)};
-  const S={gl,places,pics:places.map(()=>({})),rooms:places.map(()=>null),glow:new Float32Array(NB*18),mean:new Float32Array(NB*3),air:.0055,fine:.38,dust:1,spot:[0,0,0,0],spotN:0,egg:null,eggOn:0,flick:()=>1,held:{buffers:0,textures:0}};
+  const P={rock:prog(ROCK_V,ROCK_F),prop:prog(PROP_V,PROP_F),water:prog(WATER_V,WATER_F),panel:prog(PANEL_V,PANEL_F),dust:prog(DUST_V,DUST_F),flame:prog(FLAME_V,FLAME_F),pic:prog(PIC_V,PIC_F),gate:prog(GATE_V,GATE_F),mist:prog(MIST_V,MIST_F),mote:prog(MOTE_V,MOTE_F)};let G=null;
+  const S={gl,places,pics:places.map(()=>({})),rooms:places.map(()=>null),glow:new Float32Array(NB*18),mean:new Float32Array(NB*3),gate:null,air:.0055,fine:.38,dust:1,spot:[0,0,0,0],spotN:0,egg:null,eggOn:0,flick:()=>1,held:{buffers:0,textures:0}};
   const buf=(d,t=gl.ARRAY_BUFFER,use=gl.STATIC_DRAW)=>{const b=gl.createBuffer();S.held.buffers++;gl.bindBuffer(t,b);gl.bufferData(t,d,use);return b},freeB=b=>{if(b){gl.deleteBuffer(b);S.held.buffers--}},freeT=t=>{if(t){gl.deleteTexture(t);S.held.textures--}};
   const tex=(src,o={})=>{const t=gl.createTexture();S.held.textures++;gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);const F=o.fmt||gl.RGB;
     if(src.data)gl.texImage2D(gl.TEXTURE_2D,0,F,src.width,src.height,0,F,gl.UNSIGNED_BYTE,src.data);else gl.texImage2D(gl.TEXTURE_2D,0,F,F,gl.UNSIGNED_BYTE,src);
@@ -235,16 +267,16 @@ function make(gl,places,o={}){
   const seen=(sl,fw)=>{const e=sl.eye;for(const z of[0,LEN])for(const x of[-5.5,5.5])for(const y of[-2.2,4.4])if((x-e[0])*fw[0]+(y-e[1])*fw[1]+(z-e[2])*fw[2]>0)return true;return false};
   function world(list,fw,cut,t){const mirror=cut>-9;gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
     let p=P.rock,u=p.u;use(p,()=>{gl.uniform1f(u.uCut,cut);gl.uniform1f(u.uFine,S.fine);bind(3,grain||grey,u.tGrain);bind(5,marks||black,u.tMarks);const net=mirror||small?nets.light:nets.fine;gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,net.b);
-      for(const sl of list){const r=S.rooms[sl.b],h=r.hd,e=h.eggs[0],c=e&&cells[e.k];common(p,sl);lights(p,sl);gl.uniform1f(u.uIn,h.margin);gl.uniform4fv(u.uSpot,S.spot[3]>0?[S.spot[0],S.spot[1],S.spot[2]-sl.n*LEN,S.spot[3]]:[0,0,0,0]);
+      for(const sl of list){const r=S.rooms[sl.b],h=r.hd,e=h.eggs[0],c=e&&cells[e.k];common(p,sl);lights(p,sl);gl.uniform1f(u.uBack,sl.back??-99);gl.uniform1f(u.uIn,h.margin);gl.uniform4fv(u.uSpot,S.spot[3]>0?[S.spot[0],S.spot[1],S.spot[2]-sl.n*LEN,S.spot[3]]:[0,0,0,0]);
         gl.uniform4fv(u.uMk,c&&marks?[...e.p,e.w]:[0,0,0,0]);if(c){gl.uniform4fv(u.uCell,c);gl.uniform1f(u.uMkS,e.side)}
         bind(0,r.tx.stone||dull,u.tStone);bind(1,r.tx.relief||grey,u.tRelief);bind(2,r.tx.reach||black,u.tReach);bind(4,picTex(sl.b),u.tPic);
         gl.bindBuffer(gl.ARRAY_BUFFER,r.rock);attr(p.a.aPos,4,16,0,gl.UNSIGNED_SHORT,1);attr(p.a.aNor,3,16,8,gl.BYTE,1);attr(p.a.aT,1,16,12,gl.UNSIGNED_SHORT,1);gl.drawElements(gl.TRIANGLES,net.n,gl.UNSIGNED_INT,0)}});
     p=P.prop;use(p,()=>{gl.uniform1f(p.u.uCut,cut);bind(3,grain||grey,p.u.tGrain);
-      for(const sl of list){const r=S.rooms[sl.b];common(p,sl);lights(p,sl);gl.uniform3fv(p.u.uLo,r.lo);gl.uniform3fv(p.u.uSc,r.sc);gl.bindBuffer(gl.ARRAY_BUFFER,r.pv);
+      for(const sl of list){if(sl.back)continue;const r=S.rooms[sl.b];common(p,sl);lights(p,sl);gl.uniform3fv(p.u.uLo,r.lo);gl.uniform3fv(p.u.uSc,r.sc);gl.bindBuffer(gl.ARRAY_BUFFER,r.pv);
         attr(p.a.aPos,3,20,0,gl.UNSIGNED_SHORT,1);attr(p.a.aNor,3,20,8,gl.BYTE,1);attr(p.a.aCol,4,20,12,gl.UNSIGNED_BYTE,1);attr(p.a.aVis,2,20,16,gl.UNSIGNED_BYTE,1);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,r.pi);gl.drawElements(gl.TRIANGLES,r.pn,gl.UNSIGNED_SHORT,0)}});
     // paintings: front, a rough wooden frame, cords
     p=P.panel;u=p.u;use(p,()=>{gl.uniform1f(u.uCut,cut);bind(3,grain||grey,u.tGrain);
-      for(const sl of list){const i=sl.b,q=sl.F,at=(x,y,z)=>[q.pos[0]+q.r[0]*x+q.f[0]*z,q.pos[1]+y,q.pos[2]+q.r[2]*x+q.f[2]*z],w=q.w/2,h=q.h/2,D=-.07,v=[];common(p,sl);
+      for(const sl of list){if(sl.back)continue;const i=sl.b,q=sl.F,at=(x,y,z)=>[q.pos[0]+q.r[0]*x+q.f[0]*z,q.pos[1]+y,q.pos[2]+q.r[2]*x+q.f[2]*z],w=q.w/2,h=q.h/2,D=-.07,v=[];common(p,sl);
         const face=(a,b,c,d,uv=[[0,0],[1,0],[0,1],[1,1]])=>{for(const[k,m]of[[a,0],[b,1],[c,2],[c,2],[b,1],[d,3]])v.push(...k,...uv[m])};
         face(at(-w,h,0),at(w,h,0),at(-w,-h,0),at(w,-h,0));
         const e=.062,W2=w+e,H2=h+e,Fz=.030,wob=(x,k)=>Math.sin(x*5.1+k*2.7+i)*.007+Math.sin(x*13.3+k)*.003; // hand cut: never quite straight
@@ -260,9 +292,27 @@ function make(gl,places,o={}){
     p=P.flame;use(p,()=>{gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_COLOR);gl.depthMask(false);gl.bindBuffer(gl.ARRAY_BUFFER,quad);attr(p.a.aPos,2,0,0);
       for(const sl of list){gl.uniformMatrix4fv(p.u.uVP,false,sl.VP);S.rooms[sl.b].hd.flames.forEach((f,j)=>{const e=sl.eye,d=[f.p[0]-e[0],0,f.p[2]-e[2]],l=Math.hypot(d[0],d[2]),on=S.flick(sl.n,j);if(on<=.01||d[0]*fw[0]+d[2]*fw[2]<-1||mirror&&l>12)return;gl.uniform3fv(p.u.uAt,f.p);gl.uniform3f(p.u.uSide,-d[2]/l,0,d[0]/l);gl.uniform1f(p.u.uS,f.s);gl.uniform1f(p.u.uT,t+((sl.n%97+97)%97)*7.3+j*3.1);gl.uniform1f(p.u.uOn,Math.min(1,on)*Math.exp(-l*.04));gl.drawArrays(gl.TRIANGLE_STRIP,0,4)})}
       gl.depthMask(true);gl.disable(gl.BLEND)})}
+  // the pictures of the mouth. g: {name: {E,F,R,U,ax,ay:[lo,hi],nx,ny,d,m}} with d the distance of each point of a net, m how much of it is leaves
+  S.setGate=g=>{G={nets:{},pics:{}};const N=170,mo=new Float32Array(22*4);let s=5;const rn=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<22;i++)mo.set([.7+(rn()-.5)*3.4,-1.2+rn()*1.6,-5.2-rn()*1.6,rn()],i*4);G.motes=buf(mo);
+    for(const k in g){const q=g[k],{nx,ny}=q,v=new Float32Array(nx*ny*6),ix=new Uint32Array((nx-1)*(ny-1)*6);let o=0,c=0;
+      for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const u=i/(nx-1),w=j/(ny-1),a=(u*2-1)*q.ax,b=q.ay[1]-w*(q.ay[1]-q.ay[0]),r=[0,1,2].map(e=>q.F[e]+q.R[e]*a+q.U[e]*b),l=Math.hypot(...r),t=q.d[j*nx+i]/l;v[o++]=q.E[0]+r[0]*t;v[o++]=q.E[1]+r[1]*t;v[o++]=q.E[2]+r[2]*t;v[o++]=u;v[o++]=w;v[o++]=q.m[j*nx+i]/255}
+      for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const p=j*nx+i;ix[c++]=p;ix[c++]=p+nx;ix[c++]=p+1;ix[c++]=p+1;ix[c++]=p+nx;ix[c++]=p+nx+1}
+      G.nets[k]={v:buf(v),i:buf(ix,gl.ELEMENT_ARRAY_BUFFER),n:ix.length}}};
+  S.setGatePic=(k,sky,fire)=>{if(!G){sky.close?.();fire.close?.();return}const p=G.pics[k];if(p){freeT(p.sky);freeT(p.fire)}G.pics[k]={sky:tex(sky,{flat:1,wrap:CL}),fire:tex(fire,{flat:1,wrap:CL})}};
+  S.gateHas=k=>!!(G&&G.pics[k]);
+  S.dropGate=()=>{if(!G)return;for(const k in G.nets){freeB(G.nets[k].v);freeB(G.nets[k].i)}for(const k in G.pics){freeT(G.pics[k].sky);freeT(G.pics[k].fire)}freeB(G.motes);G=null};
+  // g: z0 where the first room begins on the row, sky, fire, open (0 to 1), breeze, layers [[name, how much, soft edges]]
+  function drawGate(g,H,t){const e=off(CAM.eye,-g.z0),V=M.look(e,off(CAM.at,-g.z0),CAM.up),VP=M.mul(PJ,V);gl.enable(gl.BLEND);gl.enable(gl.DEPTH_TEST);
+    use(P.gate,()=>{const{u,a}=P.gate;gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform1f(u.uT,t);gl.uniform1f(u.uOpen,g.open);
+      for(const[k,al,ed]of g.layers){const n=G.nets[k],p=G.pics[k];if(!n||!p||al<=0)continue;gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform4f(u.uK,g.sky,g.fire,al,g.breeze);gl.uniform1f(u.uEdge,ed);bind(0,p.sky,u.tSky);bind(1,p.fire,u.tWarm);gl.bindBuffer(gl.ARRAY_BUFFER,n.v);attr(a.aPos,3,24,0);attr(a.aUV,3,24,12);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,n.i);gl.drawElements(gl.TRIANGLES,n.n,gl.UNSIGNED_INT,0)}});
+    gl.disable(gl.DEPTH_TEST);gl.depthMask(false);
+    if(grain&&g.mist>0)use(P.mist,()=>{const{u,a}=P.mist;gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform1f(u.uT,t);bind(0,grain,u.tGrain);gl.bindBuffer(gl.ARRAY_BUFFER,quad);attr(a.aPos,2,0,0);
+      for(const z of[-5.9,-6.9,-8.0,-9.2]){const d=z-e[2];if(d<.25)continue;const n=Math.min(1,(d-.25)/1.6);gl.uniform1f(u.uOn,g.mist*n);gl.uniform4f(u.uAt,.4,-.95,z,7.);gl.uniform3f(u.uSky,.20*g.sky,.25*g.sky,.34*g.sky);const f=g.fire*(z>-7?.30:.16);gl.uniform3f(u.uFire,f,f*.44,f*.13);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}});
+    if(g.motes>0)use(P.mote,()=>{const{u,a}=P.mote;gl.blendFunc(gl.ONE,gl.ONE);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform1f(u.uT,t);gl.uniform1f(u.uPx,H/CAM.tan);gl.uniform1f(u.uOn,g.motes);gl.bindBuffer(gl.ARRAY_BUFFER,G.motes);attr(a.aD,4,0,0);gl.drawArrays(gl.POINTS,0,22)});
+    gl.depthMask(true);gl.disable(gl.BLEND)}
   // cam: eye, at, tan (half height), ox, oy, roll. slots: the rooms round the visitor, as {n: place in the row, b: which room, turn}
   S.draw=(cam,W,H,t,slots,out=null)=>{
-    const fw=nrm(sub(cam.at,cam.eye)),rl=cam.roll||0,side=nrm(crs(fw,[0,1,0])),here=slots.filter(s=>S.rooms[s.b]);CAM={eye:cam.eye,at:cam.at,up:[side[0]*rl,1,side[2]*rl]};PJ=M.persp(cam.tan,W/H,.08,46,cam.ox||0,cam.oy||0);
+    const fw=nrm(sub(cam.at,cam.eye)),rl=cam.roll||0,side=nrm(crs(fw,[0,1,0])),here=slots.filter(s=>S.rooms[s.b]);CAM={tan:cam.tan,eye:cam.eye,at:cam.at,up:[side[0]*rl,1,side[2]*rl]};PJ=M.persp(cam.tan,W/H,.08,46,cam.ox||0,cam.oy||0);
     for(const s of here){s.F=hang(s.b,s.turn);view(s)}
     // the air is lit by whatever is nearest; each fades out before it would be swapped for another
     const fd=(d,a,b)=>1-Math.min(1,Math.max(0,(d-a)/(b-a))),dist=(p,s)=>Math.hypot(p[0]-s.eye[0],p[2]-s.eye[2]),near=here.map(s=>[dist(s.F.pos,s),s]).sort((a,b)=>a[0]-b[0]).slice(0,2),
@@ -281,7 +331,7 @@ function make(gl,places,o={}){
     gl.enable(gl.BLEND);gl.depthMask(false);
     if(ws)use(P.water,()=>{gl.blendFunc(gl.ONE,gl.SRC_ALPHA);const p=P.water;common(p,ws);gl.uniform1f(p.u.uT,t);bind(0,mir.t,p.u.tMir);gl.bindBuffer(gl.ARRAY_BUFFER,S.rooms[ws.b].water);attr(p.a.aPos,3,0,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)});
     if(S.dust>0)use(P.dust,()=>{gl.blendFunc(gl.ONE,gl.ONE);const u=P.dust.u;gl.uniform1f(u.uT,t);gl.uniform1f(u.uDust,S.dust);gl.uniform1f(u.uPx,H/cam.tan);for(const[d,s]of near)if(d<10){const r=S.rooms[s.b];common(P.dust,s);gl.uniform3fv(u.uEye2,s.eye);gl.bindBuffer(gl.ARRAY_BUFFER,r.dust);attr(P.dust.a.aD,4,0,0);gl.drawArrays(gl.POINTS,0,r.dn)}});
-    gl.depthMask(true);gl.disable(gl.BLEND)};
+    gl.depthMask(true);gl.disable(gl.BLEND);if(S.gate&&G)drawGate(S.gate,H,t)};
   return S;
 }
 return{make,M,sub,dot,crs,nrm,WATER,LEN};

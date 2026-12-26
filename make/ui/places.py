@@ -31,7 +31,7 @@ for p in P:
 s='/* Made by make/places.py. What hangs in the cave: where, what the scroll says, its controls, and the light each painting throws before it has woken up. */\nconst PLACES = [\n'+',\n'.join(json.dumps(x,ensure_ascii=False,separators=(',',':')) for x in o)+'\n];\n'
 s+='const EGGS = [\n'+',\n'.join(json.dumps(dict(k=k,kind=t,name=n,text=x,url=u),ensure_ascii=False,separators=(',',':')) for k,t,n,x,u in EGG)+'\n];\n'
 S={}
-for f in('room','paint','look'):
+for f in('room','paint','look','gate'):
     for n in sorted(os.listdir(D+'../'+f)):S[f+'/'+n]=os.path.getsize(D+'../'+f+'/'+n)
 s+='const SIZES = '+json.dumps(S,separators=(',',':'))+';\nif(typeof module!=="undefined")module.exports=PLACES;\n'
 open(D+'../js/places.js','w').write(s)
