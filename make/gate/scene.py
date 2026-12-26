@@ -5,7 +5,7 @@ from plants import *
 import mitsuba as mi
 mi.set_variant('llvm_ad_rgb')
 from mitsuba import ScalarTransform4f as X4
-CAMS=dict(wide=Cam((.12,.10,-11.0),(.82,.62,-5.),1.02,-.66,.62),tall=Cam((.12,.10,-11.0),(.82,.62,-5.),.52,-.92,.88),near=Cam((.42,.08,-7.9),(.92,.16,-3.),1.0,-.88,.90),lip=Cam((.76,.08,-6.15),(1.04,.10,-2.5),1.0,-.88,.90),deep=Cam((1.02,.08,-4.55),(1.22,.05,-1.2),1.0,-.88,.90),inner=Cam((1.24,.08,-3.15),(.95,.02,-.6),1.0,-.88,.90))
+from views import CAMS
 srt=lambda a:np.asarray(a)
 fbv=None
 @njit(parallel=True,cache=True)
@@ -52,6 +52,8 @@ def build(name,W,H):
     A=np.zeros((ny*nx,4),np.float32);paint(P.reshape(-1,3).astype(float),n.reshape(-1,3).astype(float),A);A=A.reshape(ny,nx,4)
     i=np.arange(ny*nx).reshape(ny,nx);q=np.stack([i[:-1,:-1],i[:-1,1:],i[1:,:-1],i[1:,1:]],-1);t4=np.stack([T[:-1,:-1],T[:-1,1:],T[1:,:-1],T[1:,1:]],-1);ok=(t4.max(-1)-t4.min(-1)<.035*t4.min(-1)+.05)&(t4.max(-1)<47.5);q=q[ok];F=np.concatenate([q[:,[0,2,1]],q[:,[1,2,3]]]);M=[]
     M.append(('stone',P.reshape(-1,3),F,A[...,:3].reshape(-1,3),ROCK,None))
+    if name!='all':
+        ply(f'out/{TAG}_stone.ply',P.reshape(-1,3),F,A[...,:3].reshape(-1,3));M=[('stone',0,0,0,ROCK,0)]+[(n_,0,0,0,b_,0) for n_,b_ in(('hill',BARK),('leaf',LEAF),('grass',LEAF),('stem',BARK),('pile',BARK))];pickle.dump((M,T),open(f'out/{TAG}.pkl','wb'));print('built',round(time.time()-t0),flush=True);return c,M,T
     # the hill behind what is seen, so that no light leaks in
     from skimage.measure import marching_cubes
     d=.16;o=(-9.,-2.6,-17.);V=grid(*o,d,115,62,170);V[:,:,int((6.5+17)/d):]=-1.;v,fc,_,_=marching_cubes(np.pad(V+.16,1,constant_values=1.),0.);M.append(('hill',(v-1)*d+np.array(o),fc,np.full((len(v),3),.10),BARK,None))
@@ -75,7 +77,7 @@ def build(name,W,H):
     iv=np.clip((N3(505,.55)-.50+.17*np.exp(-((x-.6)/3.2)**2-((y-3.8)/1.2)**2)-.10*np.clip(-y,0,1))*7,0,1)*(z<-4.95)*(~fl)*(y>-1.0);p,k=scatter(iv,430);m=len(p);a=g.normal(size=(m,3))*.55+np.array([0,-1.,0]);a-=k*(a*k).sum(-1,keepdims=True)*.9
     leaves(L,p+k*g.uniform(.01,.07,(m,1)),a,nrm(k+g.normal(size=(m,3))*.35),.062*g.uniform(.45,1.25,m),np.array([.052,.090,.034])*g.uniform(.5,1.8,(m,1))*np.where(g.random((m,1))<.06,[2.6,1.3,.8],1.)*(1+g.normal(size=(m,3))*.08),IVY)
     # vines that hang over the opening
-    deep=(z>-4.55)&(y>-.6)&hit;cols=np.where(deep.any(0))[0];top=np.argmax(deep,0)
+    deep=(z>-4.55)&(y>-.6)&(abs(x-.7)<2.2)&hit;cols=np.where(deep.any(0))[0];top=np.argmax(deep,0)
     if len(cols):
         for j in range(74):
             u=int(g.choice(cols));v=max(0,top[u]-int(g.integers(1,1+ny//60)));a=P[v,u]+np.array([0,.02,-.05]);e=abs(u-cols.mean())/(len(cols)/2);strand(L,S,a,g.gamma(2.2,.17)*(.55+1.0*e**2)+.08,g,np.array([0,0,-1.]))
@@ -90,7 +92,7 @@ def build(name,W,H):
         a,k=np.meshgrid(np.arange(59),np.arange(120),indexing='ij');k2=(k+1)%120;ff=np.concatenate([np.stack([a*120+k,a*120+k2,a*120+k+120],-1).reshape(-1,3),np.stack([a*120+k2,a*120+k2+120,a*120+k+120],-1).reshape(-1,3)]);co=(np.array([.185,.178,.165])*(1-.12*(j%2)))[None]*(.72+.6*FB((q*9).reshape(-1,3),523))[:,None];Q.add(q.reshape(-1,3),ff,co)
     for nm,t,bs in(('leaf',L,LEAF),('grass',G,LEAF),('stem',S,BARK),('pile',Q,BARK)):
         if t.n:M.append((nm,)+t.get()+(bs,None));print(nm,len(M[-1][2]),end=' ')
-    for nm,V,F,C,bs,N in M:ply(f'out/{TAG}_{nm}.ply',V,F,C)
+    for nm,V,F,C,bs,N in M:ply(f'out/world_{nm}.ply',V,F,C)
     M=[(nm,0,0,0,bs,0) for nm,V,F,C,bs,N in M];pickle.dump((M,T),open(f'out/{TAG}.pkl','wb'));print('built',round(time.time()-t0),flush=True);return c,M,T
 @njit(parallel=True,cache=True)
 def _fb(P,s,O):
@@ -119,7 +121,7 @@ def render(c,M,W,H,spp,what,mood='dusk',only=None):
     if what=='aov':s['e']=dict(type='constant')
     for nm,V,F,C,bs,N in M:
         if only and nm not in only:continue
-        s[nm]=dict(type='ply',filename=f'out/{TAG}_{nm}.ply',bsdf=bs)
+        s[nm]=dict(type='ply',filename=f'out/{TAG}_{nm}.ply' if nm=='stone' else f'out/world_{nm}.ply',bsdf=bs)
     fov=2*math.degrees(math.atan(c.ax));cy=(c.ay[0]+c.ay[1])/2;hy=(c.ay[1]-c.ay[0])/2
     # a picture with an off-centre horizon: draw it taller, keep the part that is wanted
     top=max(abs(c.ay[0]),abs(c.ay[1]));full=int(round(H*top/hy));off=int(round((top-c.ay[1])/(2*top)*full))
@@ -140,6 +142,7 @@ if __name__=='__main__':
     name,W,H,spp=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]);moods=sys.argv[5].split(',');TAG=f'{name}_{W}'
     if os.environ.get('KEEP'):M,T=pickle.load(open(f'out/{TAG}.pkl','rb'));c=CAMS[name]
     else:c,M,T=build(name,W,H)
+    if name=='all':sys.exit()
     t=time.time()
     av=render(c,M,W,H,32,'aov');al,nn,dd=av[...,-7:-4],av[...,-4:-1],av[...,-1];print('aov',av.shape,round(time.time()-t),flush=True);out=dict(al=al,nn=nn,dd=dd,T=T)
     for m in moods+['warm']:

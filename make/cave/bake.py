@@ -81,7 +81,7 @@ def ppts(p):
 def tpts(f):return np.array([np.array(f)+np.array(o) for o in((0,.06,0),(.05,.16,.05),(-.05,.16,-.05),(0,.26,0))])
 def nrm(v):return v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9)
 def room(b):
-    s=np.load(f'room{b}.npz');R,D,F,PT,K=[s[k] for k in('R','D','F','P','K')];CX=np.array([lk(z,K,1) for z in Z]).astype(np.float32);p=PAINT[b];pool=POOL if POOL['bay']==b else None;balls=pr[f'balls{b}'];fl=json.load(open(f'flames{b}.json'))
+    s=np.load(f'room{b}.npz');R,D,F,PT,K=[s[k] for k in('R','D','F','P','K')];CX=np.array([lk(z,K,1) for z in Z]).astype(np.float32);p=MOUTH if b==10 else PAINT[b];pool=POOL if POOL['bay']==b else None;balls=np.zeros((1,6))+[0,-90,0,.1,.1,.1] if b==10 else pr[f'balls{b}'];fl=json.load(open(f'flames{1 if b==10 else b}.json'))
     cutm=np.zeros_like(R);red=np.zeros_like(R)
     for i,(name,rb,z,side,y,size,kind) in enumerate(CARVE):
         if rb!=b:continue
@@ -103,7 +103,7 @@ def room(b):
     A=.35*A+.65*kuw(kuw(A,5),7);A=mix(A,np.clip(A*1.9+.05,0,.66),cutm*.62*(.55+.6*T[...,3]).clip(0,1));A=mix(A,c(.30,.072,.036)*(.8+.5*T[...,4])[...,None],red*.86*sm(T[...,3]*.6+T[...,4]*.4,.26,.50));A=np.clip(A,.012,.75)
     wet=np.clip(.20*F+.75*sm(T[...,5],.52,.70)*(1-F)*(1-PT[...,3])+.9*near*sm(-py,.9,1.5),0,1)
     # how the pictures run along the stone: by its own length
-    gz=np.gradient(G(R,(6,6),mode=('wrap','nearest')),axis=1)/ds;gc=np.gradient(CX)[None]/ds;w=np.sqrt(1+(gc+C_*gz)**2+(S_*gz)**2);w=G(np.minimum(w,5),(34,14),mode=('wrap','nearest'));i0=266;cu=np.zeros((nt,nz+1));cu[:,1:]=np.cumsum(w,1);a0,a1=cu[:,i0],cu[:,i0+1128];ue=(cu-a0[:,None])/(a1-a0)[:,None];ze=Z0+np.arange(nz+1)*ds
+    gz=np.gradient(G(R,(6,6),mode=('wrap','nearest')),axis=1)/ds;gc=np.gradient(CX)[None]/ds;w=np.sqrt(1+(gc+C_*gz)**2+(S_*gz)**2);w=G(np.minimum(w,5),(34,14),mode=('wrap','nearest'));w=w*np.interp(Z,[4.9,5.3],[.03,1.])[None] if b==10 else w;i0=266;cu=np.zeros((nt,nz+1));cu[:,1:]=np.cumsum(w,1);a0,a1=cu[:,i0],cu[:,i0+1128];ue=(cu-a0[:,None])/(a1-a0)[:,None];ze=Z0+np.arange(nz+1)*ds
     def at(us):return np.stack([np.interp(us,ue[t],ze) for t in range(nt)]).astype(np.float32)
     zm=at(np.linspace(0,1,MU+1));zm[:,0]=0;zm[:,-1]=L;zt=at((np.arange(TU)+.5-MG)/(TU-2*MG))
     pick=lambda a,z,o=1:mc(a,[np.broadcast_to(np.arange(nt)[:,None],z.shape),(z-Z0)/ds-.5],order=o,mode='grid-wrap')
@@ -130,9 +130,10 @@ def room(b):
     At=np.stack([pick(A[...,i],zt) for i in range(3)],-1);Image.fromarray((np.clip(At,0,1)**(1/2.2)*255).astype(np.uint8)).resize((512,1024),Image.LANCZOS).save(OUT+f'stone{b}.jpg',quality=84,optimize=True,progressive=True)
     # what each light can reach
     MS=512;us=(np.arange(MS)+.5)/MS;ia=((np.arange(MS)+.5)/MS*nt).astype(int);zq=at(us)[ia];rq=pick(R,at(us))[ia]-.06;cq=np.interp(zq,Z,CX);gx=(cq+C_[ia]*rq).ravel().astype(float);gy=(S_[ia]*rq).ravel().astype(float);gz_=zq.ravel().astype(float)
-    P,Nn,Cc,A_,Fc=[pr[f'{q}{b}'] for q in 'PNCAF'];q=(P+Nn*.05).astype(float);X,Y_,Zq=[np.concatenate([a,q[:,i]]) for i,a in enumerate((gx,gy,gz_))];Rr=R.astype(float)[::2,::2];cxs=CX.astype(float)[::2];f0=fl['flames'][0]['p'];f1=[f0[0],f0[1],f0[2]+L]
+    P,Nn,Cc,A_,Fc=[np.float32([[0,-80,0],[.01,-80,0],[0,-80,.01]]),np.float32([[0,1,0]]*3),np.zeros((3,3),np.float32)+.1,np.ones(3,np.float32),np.array([[0,1,2]])] if b==10 else [pr[f'{q}{b}'] for q in 'PNCAF'];q=(P+Nn*.05).astype(float);X,Y_,Zq=[np.concatenate([a,q[:,i]]) for i,a in enumerate((gx,gy,gz_))];Rr=R.astype(float)[::2,::2];cxs=CX.astype(float)[::2];f0=fl['flames'][0]['p'];f1=[f0[0],f0[1],f0[2]+L]
     vis=[reach(Rr,balls,cxs,X,Y_,Zq,k) for k in(ppts(p),tpts(f0),tpts(f1))];t=sm(Zq,4.2,6.8);vp=vis[0]*sm(np.minimum(Zq,L-Zq),.0,2.4);vt=vis[1]*(1-t)+vis[2]*t;M=MS*MS
-    sh=lambda v:np.round(G(v[:M].reshape(MS,MS),.8,mode=('wrap','nearest'))*255).astype(np.uint8);Image.fromarray(np.stack([sh(vp),sh(vt),(pick(wet,at(us))[ia]*255).astype(np.uint8)],-1)).save(OUT+f'reach{b}.jpg',quality=80,subsampling=0,optimize=True)
+    if b==10:import mouth;vp,day=mouth.light(Rr,balls,cxs,X,Y_,Zq,M,MS,f1)
+    sh=lambda v:np.round(G(v[:M].reshape(MS,MS),.8,mode=('wrap','nearest'))*255).astype(np.uint8);Image.fromarray(np.stack([sh(vp),sh(vt),sh(day) if b==10 else (pick(wet,at(us))[ia]*255).astype(np.uint8)],-1)).save(OUT+f'reach{b}.jpg',quality=80,subsampling=0,optimize=True)
     # floor heights for feet: every 10 cm
     gxs=np.arange(-6.4,6.41,.1);gzs=np.arange(0,L+.01,.1);fg=np.full((len(gzs),len(gxs)),9.);a=np.arange(nt//2,nt)
     for i,z in enumerate(gzs):
@@ -153,4 +154,6 @@ def room(b):
       balls=[[round(float(v),2) for v in (q[0],q[2],max(q[3],q[5]))] for q in balls if q[3]>.2 and q[1]-q[4]<-.8])
     hb=json.dumps(hd,separators=(',',':')).encode();hb+=b' '*((-len(hb))%4);z=zlib.compress(body,9);open(OUT+f'room{b}.bin','wb').write(b'ROOM'+struct.pack('<I',len(hb))+hb+z)
     log('room',b,'reach',[round(float(v.mean()),2) for v in vis],{k:os.path.getsize(OUT+k+str(b)+e)//1000 for k,e in(('room','.bin'),('relief','.jpg'),('stone','.jpg'),('reach','.jpg'))},'longest stretch',round(float(w.max()),2))
-for b in ([int(a) for a in sys.argv[1:]] or range(NB)):room(b)
+MOUTH=dict(key='mouth',pos=[.2,.1,10.6],yaw=0.,w=1.,h=1.)
+if __name__=='__main__':
+    for b in ([int(a) for a in sys.argv[1:]] or range(NB)):room(b)

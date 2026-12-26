@@ -42,7 +42,7 @@ function carry(b){const r=R[b];if(r.state!=='away')return r.when;r.state='coming
   return r.when=Promise.all([shape,f('relief'),f('stone'),f('reach'),picture('paint/'+PLACES[b].key+'.jpg')]).then(([m,relief,stone,reach,still])=>new Promise(y=>{later(()=>S.addRoom(b,m));later(()=>S.setRoomTex(b,'relief',relief));later(()=>{S.setRoomTex(b,'stone',stone);S.setRoomTex(b,'reach',reach)});later(()=>{S.setStill(b,still);S.openRoom(b);r.state='here';r.used=performance.now();y(true)})})).catch(e=>{r.state='away';console.warn('room',b,e);return false})}
 function letGo(b){S.dropRoom(b);rest(b);R[b].state='away';R[b].when=null}
 const KEEP=small?4:6;
-function tend(){if(!S||!F||!ready||cutting)return;const now=performance.now(),z=foc>=0?PLACES[foc].pos[2]+fn*L:F.me.z,m=Row.slot(z),u=z/L-m,ahead=u>.45||foc<0&&Math.cos(F.me.h)>0?1:-1,want=[m,m+ahead,m-ahead,m+2*ahead].slice(0,small?3:4).map(n=>Row.of(n)),ring=[...new Set(want)];
+function tend(){if(!S||!F||!ready||cutting)return;const now=performance.now(),z=foc>=0?PLACES[foc].pos[2]+fn*L:coming||!lightOn?here0*L+1.4:F.me.z,m=Row.slot(z),u=z/L-m,ahead=u>.45||foc<0&&Math.cos(F.me.h)>0?1:-1,want=[m,m+ahead,m-ahead,m+2*ahead].slice(0,small?3:4).map(n=>Row.of(n)),ring=[...new Set(want)];
   Row.trim(m);for(const b of ring)R[b].used=now;
   let busy=R.filter(r=>r.state==='coming').length;for(const b of ring)if(busy<2&&R[b].state==='away'&&now-R[b].tried>4000){carry(b);busy++}
   const have=R.map((r,b)=>[r.used,b]).filter(([,b])=>R[b].state==='here');if(have.length>KEEP){const old=have.filter(([,b])=>!ring.includes(b)).sort((a,b)=>a[0]-b[0])[0];if(old)letGo(old[1])}
@@ -108,7 +108,7 @@ let snuffed=false;$('burn').onclick=()=>{snuffed=!snuffed;$('singed').hidden=!sn
 $('tale').addEventListener('keydown',e=>{if(e.key!=='Tab')return;const f=[...$('tale').querySelectorAll('button,a[href]')].filter(x=>!x.hidden),a=f[0],b=f[f.length-1];if(e.shiftKey&&(document.activeElement===a||document.activeElement===$('tname'))){b.focus();e.preventDefault()}else if(!e.shiftKey&&document.activeElement===b){a.focus();e.preventDefault()}});
 
 /* ---------- hidden things ---------- */
-const E=Object.fromEntries(EGGS.map(e=>[e.k,e])),CELLS={handle:[0,0,1,.25],groundwork:[0,.25,.25,.25],paper:[.25,.25,.25,.25],prompt:[.5,.25,.25,.25],tally:[.75,.25,.25,.25],compass:[0,.5,.25,.25],porch:[.25,.5,.25,.25],eye:[.5,.5,.25,.25]};
+const E=Object.fromEntries(EGGS.map(e=>[e.k,e])),CELLS={handle:[0,0,1,.25],groundwork:[0,.25,.25,.25],paper:[.25,.25,.25,.25],prompt:[.5,.25,.25,.25],tally:[.75,.25,.25,.25],compass:[0,.5,.25,.25],porch:[.25,.5,.25,.25],eye:[.5,.5,.25,.25],home:[.75,.5,.25,.25]};
 $('feather').innerHTML=Marks.svg('feather');$('feather').href=E.feather.url;$('feather').setAttribute('aria-label',E.feather.name+', opens in a new tab');
 // what can be pressed in the rooms around you
 function eggs(){const m=Row.slot(F.me.z),out=[];for(let n=m-1;n<=m+1;n++){const r=S.rooms[Row.of(n)];if(!r)continue;const h=r.hd,z=n*L,add=(k,p,r)=>out.push({k,n,p,r,w:[p[0],p[1],p[2]+z]});for(const e of h.eggs)add(e.k,e.p,e.w*(e.k==='handle'?.40:.52));for(const k of['hands','elephants'])if(h.extra[k])for(const q of h.extra[k])add(k,q,q[3]*.5);if(h.spot.pots)add('pots',[h.spot.pots[0],h.spot.pots[1]+.05,h.spot.pots[2]],.55);const t=h.flames[0].p;add('torch',[t[0],t[1]+.05,t[2]],.36)}return out}
@@ -116,9 +116,17 @@ const under_=(d,far=7.2)=>{let best=null,bt=far;for(const e of eggs()){const v=e
 const sees=p=>{const e=cam.eye,l=Math.hypot(p[0]-e[0],p[2]-e[2]),k=Math.max(0,1-.75/l);for(let t=.12;t<k;t+=.3/l){const x=mix(e[0],p[0],t),z=mix(e[2],p[2],t);if(F.floor(x,z)>-.4)return false}return true};
 const blown=new Set(),calmT=new Map();
 function press(e){begun();if(e.k==='torch'){blown.has(e.n)?blown.delete(e.n):blown.add(e.n);snd?.[blown.has(e.n)?'puff':'flare']?.();caption(blown.has(e.n)?'You blow it out.':'It catches again.',2200);return}
+  if(e.k==='home')return home();
   if(E[e.k].kind==='play'){if(e.k==='pots'){snd?.bowls?.();caption(E.pots.text,2600)}else if(e.k==='hands'){snd?.hush?.();caption(E.hands.text,3000)}else{snd?.rumble?.();shake=calm.matches?0:1;caption(E.elephants.text,3000)}hot={...e,till:performance.now()+2600};return}
   note(e)}
 let hot=null,shake=0;
+// back out to the evening, and the start of the walk
+let restAt=null;async function home(){if(cutting||coming||!lightOn)return;if(foc>=0)leave(false,true);F.stop();keys.clear();push=0;shutNote(false);snd?.tap?.();
+  await dark(async()=>{const k=Gate.kind(W/H);if(S&&mouth!==0)try{gk=k;const g=await wayIn();if(!await carry(0))throw Error('room');while(todo.length)todo.shift()();mouth=g;door=true}catch(e){console.warn(e);caption('The way back is dark just now.',3000);return}
+    clearTimeout(rollT);$('scroll').hidden=true;first=0;here0=Row.jump(0);turns.clear();calmT.clear();blown.clear();F.put(restAt.x,restAt.z+here0*L,restAt.h);F.me.p=restAt.p;F.me.left=null;cam=null;moveT=1;look=[0,0];came=false;walked=0;lightOn=0;lit.fill(0);S.spot[3]=0;S.egg=null;S.eggOn=0;over=close_=hot=null;hash('');
+    document.body.classList.remove('lit','in','at','still');$('trail').hidden=true;$('hint').hidden=true;$('hint').classList.remove('gone');$('gate').hidden=false;$('gate').inert=false;$('gate').offsetWidth;$('gate').classList.remove('gone')});
+  if(!lightOn){say('Zen Cave');$('enter').focus({preventScroll:true});tend()}}
+$('home').onclick=home;
 function note(e){const g=E[e.k],c=CELLS[e.k],m=$('nmark'),h=92,w=c[2]/c[3]*h;F.stop();push=0;keys.clear();$('nname').textContent=g.name;$('ntext').textContent=g.text;$('nopen').href=g.url;$('nopen').setAttribute('aria-label','Open '+g.name+' in a new tab');
   for(const p of['maskImage','webkitMaskImage'])m.style[p]='url(look/scratches.webp)';const s=Math.min(1,320/w);m.style.height=h*s+'px';m.style.width=w*s+'px';for(const p of['maskSize','webkitMaskSize'])m.style[p]=w*s/c[2]+'px '+h*s/c[3]+'px';for(const p of['maskPosition','webkitMaskPosition'])m.style[p]=-c[0]*w*s/c[2]+'px '+-c[1]*h*s/c[3]+'px';
   $('note').hidden=false;$('nname').focus({preventScroll:true});snd?.tap?.()}
@@ -128,29 +136,34 @@ let capT=0;function caption(t,ms=0){const h=$('here');clearTimeout(capT);h.textC
 
 /* ---------- drawing ---------- */
 const MOST=small?1.5e6:2.9e6;
-let turned=0;function size(){const cw=innerWidth,ch=innerHeight;up=cw<760||cw/ch<1.02;document.body.classList.toggle('up',up);let r=Math.min(devicePixelRatio||1,up?2:1.75);r=Math.min(r,Math.sqrt(MOST/(cw*ch)))*ratio;W=cw;H=ch;if(S){cv.width=Math.round(cw*r);cv.height=Math.round(ch*r);const k=Gate.kind(cw/ch);if(mouth&&!lightOn&&k!==gk){const t=++turned;Promise.all([picture(`gate/${k}-sky.jpg`),picture(`gate/${k}-fire.jpg`)]).then(([a,c])=>{if(t!==turned||lightOn)return;S.setGatePic(k,a,c);gk=k}).catch(()=>{})}}for(const s of[$('scroll'),$('tale')])if(!s.hidden&&s.style.getPropertyValue('--h')!=='0px'&&s.style.getPropertyValue('--h'))s.style.setProperty('--h',s.querySelector('.words').offsetHeight+'px');
+let turned=0;function size(){const cw=innerWidth,ch=innerHeight;up=cw<760||cw/ch<1.02;document.body.classList.toggle('up',up);let r=Math.min(devicePixelRatio||1,up?2:1.75);r=Math.min(r,Math.sqrt(MOST/(cw*ch)))*ratio;W=cw;H=ch;if(S){cv.width=Math.round(cw*r);cv.height=Math.round(ch*r);const k=Gate.kind(cw/ch);if(mouth&&!lightOn&&k!==gk){const t=++turned;Promise.all(sides(k).map(face)).then(()=>{if(t===turned&&!lightOn)gk=k}).catch(()=>{})}}for(const s of[$('scroll'),$('tale')])if(!s.hidden&&s.style.getPropertyValue('--h')!=='0px'&&s.style.getPropertyValue('--h'))s.style.setProperty('--h',s.querySelector('.words').offsetHeight+'px');
   $('hint').textContent=coarse?'Slide up to walk. Slide across to look.':'Scroll to walk. Drag to look.'}
-let sndAt=0,markAt=0,pace=1/60,roomWas=null;const turns=new Map(),times=[];let top=1,topAt=0;
+let sndAt=0,markAt=0,pace=1/60,beat=[],roomWas=null;const turns=new Map(),times=[];let top=1,topAt=0;
 const eyes=()=>F.eyes(W/H,look[0],look[1],calm.matches);
 const wobble=(now,n,j)=>{const i=(n%50+50)%50*2.1+j*1.3;return moving?1+.10*Math.sin(now*.0081+i)*Math.sin(now*.0127+i)+.05*Math.sin(now*.023+i*5):1};
-const DARK={n:0,sky:1,fire:1};
+/* the way in. The passage is a room like the others, seen from its far end; what lies before it is a picture, laid over its own shape */
+const sides=k=>[k,...Gate.STEPS.map(q=>k+q[0])],face=k=>Promise.all(['sky','fire','hole'].map(n=>picture(`gate/${k}-${n}.webp`))).then(([a,c,h])=>S.setGatePic(k,a,c,h));
+let door=false,outdoors=0,blaze=1,glowT=0;// door: the passage is still behind the first room
+const FI=1.15,DI=.36;const passage=()=>({n:here0-1,b:S.MOUTH,back:5.5});
+const evening=(now,dt)=>{const w=moving?1+.09*Math.sin(now*.0061)*Math.sin(now*.0037+1.)+.06*Math.sin(now*.0143+2.)*Math.sin(now*.0021):1;glowT+=((ready?1.12:.3)*w-glowT)*(1-Math.exp(-dt*1.6))};
+const scene_=z=>{outdoors=1-Gate.ss(z,-9.5,-3.5);blaze=1+.35*(1-Gate.ss(z,-3.2,.9));S.fireIn=FI*(1-Gate.ss(z,-2.6,1.2));S.dayIn=DI*(1-.7*Gate.ss(z,-6.5,-3));
+  S.gate=z<Gate.GONE&&S.gateHas(gk)?{z0:here0*L,sky:1,fire:glowT,breeze:moving?1:0,mist:.3*(1-Gate.ss(z,-8.6,-6.4)),motes:glowT*.9*(1-Gate.ss(z,-7,-5)),layers:Gate.layers(z,gk)}:null};
 // outside: the light breathes, the view leans a little towards your hand
-function outside(now,dt){const g=mouth[gk],asp=W/H,e=k=>1-Math.exp(-dt*k),q=ptr||calm.matches?[0,0]:lookGoal;look[0]+=(q[0]-look[0])*e(1.6);look[1]+=(q[1]-look[1])*e(1.6);const b=moving?Math.sin(now*.00042):0,lean=up?.05:.16,x=-look[0]*lean,y=look[1]*.05+b*.012;
-  cam={eye:[g.E[0]+x,g.E[1]+y,g.E[2]+.10+b*.03],at:[0,1,2].map(k=>g.E[k]+g.F[k]*7),tan:Gate.lens(g,asp),ox:0,oy:0,roll:0};
-  gateLight(now,dt);S.gate={z0:0,sky:1,fire:glowT,open:0,breeze:moving?1:0,mist:.3,motes:glowT*.9,layers:Gate.layers(cam.eye[2],gk)};S.draw(cam,cv.width,cv.height,T,[])}
-let glowT=0;const gateLight=(now,dt)=>{const w=moving?1+.09*Math.sin(now*.0061)*Math.sin(now*.0037+1.)+.06*Math.sin(now*.0143+2.)*Math.sin(now*.0021):1;glowT+=((ready?1.12:.22+.55*arrived)*w-glowT)*(1-Math.exp(-dt*(ready?1.6:3)))};
-// going in: one unbroken walk, from the stones outside to where your own feet take over
-let came=false;function walkIn(now,dt){const g=coming,r=g.way.step(dt,g.fast),l=g.way.look(calm.matches),en=eyes(),k=Gate.ss(l.k,.25,.95),q=Gate.ss(l.k,.93,1);gateLight(now,dt);if(r.foot)snd?.step(.8,false);
-  g.cam={eye:l.eye.map((v,i)=>i?v:v),at:l.at,tan:Gate.mix(g.tan,en.tan,k),ox:0,oy:0,roll:l.roll};if(q>0)for(const n of['eye','at'])g.cam[n]=g.cam[n].map((v,i)=>Gate.mix(v,en[n][i],q));
-  const z=g.cam.eye[2]-here0*L,has=S.rooms[Row.of(here0-1)]&&S.rooms[Row.of(here0-1)].tx.reach;g.open+=((has?Gate.ss(z,-5.2,-2.6):0)-g.open)*(1-Math.exp(-dt*7));outdoors=1-Gate.ss(z,-9.5,-3.5);blaze=1+1.5*(1-Gate.ss(l.k,.62,1));
-  if(z>1.15||r.done){S.gate=null}else S.gate={z0:here0*L,sky:Gate.mix(1,.55,Gate.ss(z,-8,-3)),fire:glowT*Gate.mix(1,.9,Gate.ss(z,-6,-2)),open:g.open,breeze:moving?1:0,mist:.3*(1-Gate.ss(z,-9,-6)),motes:glowT*.9*(1-Gate.ss(z,-7,-5)),layers:Gate.layers(z,gk).map(l=>[l[0],l[1]*(1-Gate.ss(z,-2.35,-1.35)),l[2]])};
-  if(r.done){coming=null;S.gate=null;blaze=1;came=true;inside()}}
-let outdoors=0,blaze=1;
-function frame(now){if(stopped)return;requestAnimationFrame(frame);const raw=(now-last)/1000||.016;last=now;if(document.hidden)return;pace+=(Math.min(.1,raw)-pace)*(Math.abs(raw-pace)>.03?.6:.2);const dt=pace; // an even stride, even when frames are not
+function outside(now,dt){const g=mouth[gk],asp=W/H,e=k=>1-Math.exp(-dt*k),q=ptr||calm.matches?[0,0]:lookGoal;look[0]+=(q[0]-look[0])*e(1.6);look[1]+=(q[1]-look[1])*e(1.6);const b=moving?Math.sin(now*.00042):0,lean=up?.05:.16;
+  cam={eye:[g.E[0]-look[0]*lean,g.E[1]+look[1]*.05+b*.012,g.E[2]+.10+b*.03+here0*L],at:null,tan:Gate.lens(g,asp),ox:0,oy:0,roll:0};cam.at=[0,1,2].map(k=>g.E[k]+(k===2?here0*L:0)+g.F[k]*7);
+  evening(now,dt);scene_(-10.9);S.flick=(n,j)=>blaze*Math.min(1,glowT/1.12)*wobble(now,n,j);glow([first]);
+  const p=P[first];p.since+=dt;if(p.state==='awake'&&(!p.glow||p.since>1.2))paint(first);// wake what is waiting inside before anyone sees it
+  S.draw(cam,cv.width,cv.height,T,[passage(),{n:here0,b:first,first:true}]);}
+// going in: one unbroken walk, from the stones outside to where your own feet take over. It moves the visitor's own body, so nothing changes hands at the end
+let came=false;function walkIn(now,dt){const g=coming,r=g.way.step(dt,g.fast),q=g.way.pose(),me=F.me;g.t+=dt;evening(now,dt);if(r.foot)snd?.step(.8,false);
+  me.x=q.x;me.z=q.z+here0*L;me.y=q.y-Walk.EYE;me.h=q.h;me.p=q.p;me.go=g.way.go;me.steps=g.way.steps;const c=eyes(),k=1-Gate.ss(g.t,0,1.5);c.tan=Gate.mix(g.tan,c.tan,Gate.ss(q.k,.10,.86));
+  if(!g.off)g.off={eye:g.from.eye.map((v,i)=>v-c.eye[i]),dir:Walk.unit(g.from).map((v,i)=>v-Walk.unit(c)[i])};if(k>0){const d=Walk.unit(c);c.eye=c.eye.map((v,i)=>v+g.off.eye[i]*k);c.at=c.eye.map((v,i)=>v+(d[i]+g.off.dir[i]*k)*4)}
+  g.cam=c;scene_(q.z);if(r.done){coming=null;came=true;S.gate=null;me.vx=me.vz=0;inside()}}
+function frame(now){if(stopped)return;requestAnimationFrame(frame);const raw=(now-last)/1000||.016;last=now;if(document.hidden)return;beat.push(Math.min(.1,raw));if(beat.length>5)beat.shift();pace+=(beat.slice().sort((a,b)=>a-b)[beat.length>>1]-pace)*.35;const dt=pace; // an even stride: one late frame does not change the pace
   todo.shift()?.();
-  if(moving)T+=dt;if(!lightOn){if(mouth&&S.gateHas(gk))outside(now,dt);return}const e=k=>1-Math.exp(-dt*k);pan+=(panGoal-pan)*e(5);for(const k of[0,1])look[k]+=((foc<0&&moving&&!ptr&&!talking?lookGoal[k]:0)-look[k])*e(2.4);
+  if(moving)T+=dt;if(!lightOn){if(mouth&&S.gateHas(gk)&&F)outside(now,dt);return}const e=k=>1-Math.exp(-dt*k);pan+=(panGoal-pan)*e(5);for(const k of[0,1])look[k]+=((foc<0&&moving&&!ptr&&!talking?lookGoal[k]:0)-look[k])*e(2.4);
   // light: torches catch one after another, then the paintings, nearest first
-  const me=F.me,m=foc>=0?fn:Row.slot(me.z),u=foc>=0?.5:me.z/L-m,slots=[];for(let n=coming?m-1:m-1-(u<.45?1:0);n<=m+1+(u>.55?1:0);n++)slots.push(coming&&n<m?{n,b:Row.of(n),back:9.25}:{n,b:Row.of(n)});const on=[...new Set(slots.map(s=>s.b))];
+  const me=F.me,m=foc>=0?fn:coming?here0:Row.slot(me.z),u=foc>=0||coming?.5:me.z/L-m,slots=[];for(let n=coming?m:m-1-(u<.45?1:0);n<=m+1+(u>.55?1:0);n++)if(!door||n>=here0)slots.push({n,b:Row.of(n),first:n===here0});const on=[...new Set(slots.map(s=>s.b))];
   if(lightOn){const s=(now-lightOn)/1000;S.flick=(n,j)=>{const c=calm.matches||coming||s>99?1:clamp((s-.3-Math.abs(n-here0)*.45)/.7),q=calmT.get(n)??1;return c*q*(foc>=0?.55:1)*blaze*wobble(now,n,j)};for(const{n,b}of slots){const g=snuffed||blown.has(n)?0:1;calmT.set(n,(calmT.get(n)??g)+(g-(calmT.get(n)??g))*e(g?3:9));const k=clamp((s-(coming||came?2.6:.9)-Math.abs(n-here0)*.5)/3.4);lit[b]=calm.matches?1:Walk.ease(k)*(1+.10*Math.sin(now*.02+b)*(1-k))}}
   for(const i of on)dim[i]+=((foc<0||foc===i?1:.32)-dim[i])*e(1.8);
   // feet. A finger that stays up after a swipe keeps you walking
@@ -168,7 +181,9 @@ function frame(now){if(stopped)return;requestAnimationFrame(frame);const raw=(no
   // something that can be pressed glows when you point at it, and very faintly when you stand close
   if(hot&&now>hot.till)hot=null;let g=hot||over,ge=hot?1.5:over?1:0;if(!g&&foc<0&&lightOn&&!talking&&!coming&&now-hintAt>240){hintAt=now;close_=null;let bd=4.2;for(const q of eggs()){const d=Math.hypot(q.w[0]-cam.eye[0],q.w[2]-cam.eye[2]);if(q.k!=='torch'&&d<bd){bd=d;close_=q}}}if(!g&&foc<0&&close_){g=close_;ge=.16+.10*Math.sin(now*.0021)}
   if(g&&(!S.egg||S.egg.n!==g.n||S.egg.k!==g.k)&&S.eggOn<.03)S.egg={n:g.n,k:g.k,p:g.p,r:Math.max(.45,g.r*(g.k==='handle'?1.6:1.15))};const same=g&&S.egg&&S.egg.n===g.n&&S.egg.k===g.k;S.eggOn+=((same?ge:0)-S.eggOn)*e(same?6:14);
-  glow(on);S.draw(cam,cv.width,cv.height,T,slots);
+  glow(on);S.draw(cam,cv.width,cv.height,T,door&&cam.eye[2]<here0*L+6?[passage(),...slots]:slots);
+  // the row closes behind you once you look ahead and what belongs there has come
+  if(door&&!coming&&(m>here0||m===here0&&Math.cos(me.h)>.35&&R[Row.of(here0-1)].state==='here'&&now-lightOn>2000)){door=false;S.dropGate();S.dropRoom(S.MOUTH)}
   if(foc>=0)tint(foc,now);
   if(now-markAt>400){markAt=now;mark();tend()}
   if(fill){idle+=dt;document.body.classList.toggle('still',idle>3)}
@@ -176,7 +191,7 @@ function frame(now){if(stopped)return;requestAnimationFrame(frame);const raw=(no
 let over=null,close_=null,hintAt=0;
 // keep it smooth: give up sharpness before speed, and win it back only when there is plenty to spare
 let goal=1/60,tried=null; // how long a frame should take here: some screens and battery savers hold it to 30 a second whatever we do
-function even(raw,now){if(!lightOn||now-lightOn<5000||raw>.25)return;times.push(raw);if(times.length<50)return;const s=times.slice().sort((a,b)=>a-b),mid=s[25],late=s[42];times.length=0;
+function even(raw,now){if(!lightOn||coming||now-lightOn<5000||now-arrivedAt<2500||raw>.25){times.length=0;return}times.push(raw);if(times.length<50)return;const s=times.slice().sort((a,b)=>a-b),mid=s[25],late=s[42];times.length=0;
   if(tried){const t=tried;tried=null;if(mid>t.mid*.93){goal=Math.max(goal,mid);ratio=t.ratio;size();return}}
   if(mid>goal*1.28||late>goal*2.1){if(ratio>.5){tried={mid,ratio};top=Math.min(top,ratio);topAt=now;ratio=Math.max(.5,ratio*(mid>goal*2?.78:.88));size()}else S.mir=.25}
   else if(ratio<1&&mid<goal*1.06&&late<goal*1.3){const n=ratio*1.07;if(n<top*.97||now-topAt>45000){ratio=Math.min(1,n);if(now-topAt>45000)top=1;size()}}}
@@ -232,11 +247,11 @@ $('marks').append(...PLACES.map((p,i)=>{const b=document.createElement('button')
 $('mov').setAttribute('aria-pressed',moving);
 function enter(){if(lightOn||!ready)return;lightOn=performance.now();hear(vol>.01);document.body.classList.add('lit');$('gate').classList.add('gone');$('gate').inert=true;setTimeout(()=>{$('gate').hidden=true},1600);
   if(!S){document.body.classList.add('in');flat(Math.max(0,byHash()));return}
-  tend();const en=()=>eyes();
-  if(calm.matches||!mouth||!S.gateHas(gk)){dark(async()=>{S.gate=null;came=true;S.dropGate()}).then(inside);return}
-  lightOn+=900;coming={way:Gate.way(mouth[gk],en()),tan:cam?cam.tan:Gate.lens(mouth[gk],W/H),cam,open:0,fast:false};coming.way.step(1e-6);say('You walk in.')}
+  tend();
+  if(calm.matches||!mouth||!S.gateHas(gk)){dark(async()=>{S.gate=null;came=true;door=false;S.dropGate();if(S.rooms[S.MOUTH])S.dropRoom(S.MOUTH)}).then(inside);return}
+  lightOn+=900;const me=F.me;if(!cam)outside(performance.now(),0);coming={way:Gate.way(mouth[gk],{x:me.x,y:me.y+Walk.EYE,z:me.z-here0*L,h:me.h,p:me.p}),tan:cam.tan,from:cam,cam,t:0,fast:false};say('You walk in.')}
 // your own feet from here
-function inside(){S.dropGate();document.body.classList.add('in');$('trail').hidden=false;markAt=0;say('Paintings hang along the walls.');const h=byHash();setTimeout(()=>{if(!walked&&foc<0&&!talking){$('hint').hidden=false;setTimeout(()=>$('hint').classList.add('gone'),9000)}},2600);if(h>=0&&foc<0&&!walked)go(h);else $('cave').focus?.({preventScroll:true})}
+let arrivedAt=0;function inside(){arrivedAt=performance.now();blaze=1;S.fireIn=0;document.body.classList.add('in');$('trail').hidden=false;markAt=0;say('Paintings hang along the walls.');const h=byHash();setTimeout(()=>{if(!walked&&foc<0&&!talking){$('hint').hidden=false;setTimeout(()=>$('hint').classList.add('gone'),9000)}},2600);if(h>=0&&foc<0&&!walked)go(h);else $('cave').focus?.({preventScroll:true})}
 $('enter').onclick=()=>enter();
 const open_=()=>{ready=true;root.style.setProperty('--near',1);$('gate').removeAttribute('aria-busy');document.body.classList.add('ready');$('wait').textContent='';$('enter').disabled=false;if(!talking)$('enter').focus({preventScroll:true})};
 
@@ -248,19 +263,21 @@ function flatFrame(now){requestAnimationFrame(flatFrame);const dt=Math.min(.1,(n
   if(fkey!==foc){fkey=foc;fc.width=p.W;fc.height=p.H;fimg=fctx.createImageData(p.W,p.H);fpx=new Uint32Array(fimg.data.buffer)}const o=new Uint32Array(p.out.buffer),m=p.la;for(let i=0;i<fpx.length;i++)fpx[i]=o[m[i*2]|m[i*2+1]<<8];p.spare=p.out;p.out=null;fctx.putImageData(fimg,0,0);sound(now)}
 
 const fail=e=>{console.warn(e);document.body.classList.add('failed');$('wait').textContent='The cave did not load. Check the connection, then reload the page to try again.'};
+// everything that stands between the evening and the first room
+async function wayIn(){const b=S.MOUTH,g=await bytes('gate/gate.bin').then(Gate.open),shape=new Promise((y,n)=>{asked[b]=[y,n];hand({do:'room',b})}).then(m=>{got['room/room'+b+'.bin']=SIZES['room/room'+b+'.bin'];progress();return m}),tx=['relief','stone','reach'];
+  S.dropGate();S.setGate(g);const[m,...t]=await Promise.all([shape,...tx.map(n=>picture('room/'+n+b+'.jpg')),...sides(gk).map(face)]);S.addRoom(b,m);tx.forEach((n,i)=>S.setRoomTex(b,n,t[i]));S.openRoom(b);return g}
 async function begin(){
   first=Math.max(0,byHash());easel();for(const n of['paper','pebble','slab','line','rub'])new Image().src='look/'+n+'.webp';
   try{gl=cv.getContext('webgl',{antialias:!small||(devicePixelRatio||1)<2,alpha:false,powerPreference:'high-performance'});if(gl&&gl.getParameter(gl.MAX_TEXTURE_SIZE)>=2048){S=Cave.make(gl,PLACES,{simple:small});if(small)S.mir=.35}}catch(e){console.warn(e);S=null}
   size();addEventListener('resize',size);
   if(!S){document.body.classList.add('plain');open_();requestAnimationFrame(flatFrame);return}
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();stopped=true;$('veil').classList.add('cut');tale(false);for(const i of['scroll','trail','tools','hint','leave','note'])$(i).hidden=true;$('gate').hidden=false;$('gate').inert=false;$('gate').classList.remove('gone');$('lead').textContent='The torches went out.';$('enter').hidden=true;$('wait').textContent='Reload to light them again.';hear(false)});
-  try{const b=first;gk=Gate.kind(W/H);need.push('gate/gate.bin',...[gk,...Gate.STEPS.map(s=>s[0])].flatMap(k=>[`gate/${k}-sky.jpg`,`gate/${k}-fire.jpg`]),'room/room'+b+'.bin','room/relief'+b+'.jpg','room/stone'+b+'.jpg','room/reach'+b+'.jpg','paint/'+PLACES[b].key+'.jpg');progress();
-    const face=k=>Promise.all([picture(`gate/${k}-sky.jpg`),picture(`gate/${k}-fire.jpg`)]).then(([a,c])=>S.setGatePic(k,a,c));
-    // the mouth first: it is what there is to see while the rest is carried in. Without it the way in is simply shorter
-    const front=bytes('gate/gate.bin').then(Gate.open).then(async g=>{S.setGate(g);await face(gk);mouth=g;last=performance.now();requestAnimationFrame(t=>{last=t;frame(t)});requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.add('drawn')));await Promise.all(Gate.STEPS.map(s=>face(s[0])))}).catch(e=>{console.warn('gate',e);if(!mouth)requestAnimationFrame(t=>{last=t;frame(t)});mouth=null});
-    const[grain,marks,ok]=await Promise.all([picture('look/grain.jpg'),picture('look/scratches.webp').catch(()=>null),carry(b)]);await front;if(!ok)throw Error('the first room did not load');S.setGrain(grain);if(marks)S.setMarks(marks,CELLS);
-    Row=World.make(N,b);F=Walk.make(S,Row,PLACES);F.me.h=mix(F.me.h,F.headTo(PLACES[b].pos[0],PLACES[b].pos[2]),up?.75:.35);
-    S.flick=()=>0;open_();wake(b);tend();
+  try{const b=first;gk=Gate.kind(W/H);need.push('gate/gate.bin',...sides(gk).flatMap(k=>['sky','fire','hole'].map(n=>`gate/${k}-${n}.webp`)),...[b,S.MOUTH].flatMap(q=>['room/room'+q+'.bin','room/relief'+q+'.jpg','room/stone'+q+'.jpg','room/reach'+q+'.jpg']),'paint/'+PLACES[b].key+'.jpg');progress();
+    // the way in. Without it the cave still opens, only sooner
+    const front=wayIn().catch(e=>{console.warn('gate',e);return null});
+    const[grain,marks,ok]=await Promise.all([picture('look/grain.jpg'),picture('look/scratches.webp').catch(()=>null),carry(b)]);const g=await front;if(!ok)throw Error('the first room did not load');S.setGrain(grain);if(marks)S.setMarks(marks,CELLS);
+    Row=World.make(N,b);F=Walk.make(S,Row,PLACES);F.me.h=mix(F.me.h,F.headTo(PLACES[b].pos[0],PLACES[b].pos[2]),up?.75:.35);{const m=F.me;if(b===0)restAt={x:m.x,z:m.z,h:m.h,p:m.p};else restAt={x:0,z:1.4,h:-.35,p:.01}}
+    S.flick=()=>0;mouth=g;door=!!g;last=performance.now();requestAnimationFrame(t=>{last=t;frame(t)});if(g)requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.add('drawn'))));open_();wake(b);tend();
   }catch(e){fail(e)}}
 begin();
 }

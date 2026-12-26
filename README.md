@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/logo.png" width="420" alt="Zen Cave"></p>
 
-<p align="center"><i>The hill has kept a light on.</i></p>
+<p align="center"><i>Something in the dark is still painting.</i></p>
 
 <p align="center"><a href="https://shubhamcodess.github.io/zencave/">Come in</a></p>
 
@@ -30,7 +30,7 @@ Each painting opens a paper scroll with its own sliders and its own sound. The b
 
 - **Colour cycling.** Each painting is a map of 1600 by 1000 slot numbers, up to 57,000 different ones, plus a small table that says how each slot changes. A worker recolours the table about 30 times a second and the graphics chip looks the colours up. Games of the 1990s did this with 256 colours.
 - **Light.** Each room was baked once: how much of six parts of its painting every piece of rock can see. As the painting changes, those six lights change with it.
-- **The mouth of the cave.** Its rock, ivy and ferns were modelled in code and lit offline by tracing light, seen from five places along the path. Each picture was saved as two lights, the sky's and the fire's, and is laid over its own shape, so the page can blend them as you walk in and hand you to the live cave without a cut.
+- **The mouth of the cave.** Its rock, ivy and ferns were modelled in code and lit offline by tracing light, seen from three places along the path. Each picture was saved as two lights, the sky's and the fire's, and is laid over its own shape, so the page can blend them as you walk in and hand you to the live cave without a cut.
 - **An endless row.** The ten rooms end in the same passage, so any room can follow any other. Only the rooms around you are kept, so a long walk costs no more than a short one.
 - **Small files.** The way in is about 3 MB, the mouth of the cave included, and the first painting 1.2 MB more. The rest arrives as you walk: about 2.5 MB for a room with its painting.
 - **No libraries, no build, no tracking.** Plain JavaScript and WebGL. Your browser remembers how loud you like it, and nothing else is kept.

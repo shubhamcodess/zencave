@@ -23,7 +23,7 @@ EGG=[('handle','link','shubhamcodess','The one who had this cave dug. The rest o
 ('compass','link','tiny-browse','Lets an AI on your machine search the web and read pages, through the Chrome you already have.','https://shubhamcodess.github.io/tiny-browse/'),
 ('porch','link','The house of Shubham Prakash','Work, writing and a research paper, under one roof.','https://shubhamcodess.github.io/'),
 ('eye','link','Focusify','Hides every YouTube video that isn\'t about what you sat down to study.','https://github.com/shubhamcodess/focusify-yt'),
-('pots','play','The clay pots','Hollow, and tuned.',''),('hands','play','The red hands','Someone stood here before you.',''),('torch','play','A torch','It can be blown out, and lit again.',''),('elephants','play','The red elephant','Not as asleep as it looks.',''),
+('home','home','The way back out','It leads to where you came in.',''),('pots','play','The clay pots','Hollow, and tuned.',''),('hands','play','The red hands','Someone stood here before you.',''),('torch','play','A torch','It can be blown out, and lit again.',''),('elephants','play','The red elephant','Not as asleep as it looks.',''),
 ('ink','about','The ink','Even this scroll is only dabs of colour.',''),('feather','link','Beyond-Stack Development','Shubham\'s letters on software, AI and building things.','https://theshubhamprakash.substack.com/'),('burn','about','The burnt corner','Hold a scroll to the fire and it says more.','')]
 o=[]
 for p in P:

@@ -21,10 +21,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 /* the mouth of the cave */
 #gate{position:fixed;inset:0;z-index:0;display:grid;place-items:center;text-align:center;overflow:hidden;pointer-events:none}
 #dusk{position:absolute;inset:0;isolation:isolate;transition:opacity .9s}
-#dusk i{position:absolute;inset:0;background:url(gate/wide-sky.jpg) var(--gx,50%) 50%/cover no-repeat;transform:scale(1.035)}
-#dusk .fire{background-image:url(gate/wide-fire.jpg);mix-blend-mode:screen;opacity:calc(.35 + .65*var(--near,0));transition:opacity 1.2s;animation:breathe 5.3s ease-in-out infinite}
+#dusk i{position:absolute;inset:0;background:url(gate/wide-sky.webp) var(--gx,50%) 50%/cover no-repeat;transform:scale(1.035)}
+#dusk .fire{background-image:url(gate/wide-fire.webp);mix-blend-mode:screen;opacity:calc(.35 + .65*var(--near,0));transition:opacity 1.2s;animation:breathe 5.3s ease-in-out infinite}
 @keyframes breathe{0%,100%{filter:brightness(1)}31%{filter:brightness(1.10)}47%{filter:brightness(.97)}72%{filter:brightness(1.07)}}
-@media(max-aspect-ratio:92/100){#dusk .sky{background-image:url(gate/tall-sky.jpg)}#dusk .fire{background-image:url(gate/tall-fire.jpg)}}
+@media(max-aspect-ratio:92/100){#dusk .sky{background-image:url(gate/tall-sky.webp)}#dusk .fire{background-image:url(gate/tall-fire.webp)}}
 .drawn #dusk{opacity:0}
 .door{position:absolute;left:50%;top:50%;width:min(92vw,560px);translate:-50% -50%;display:flex;flex-direction:column;align-items:center;transition:opacity .9s,transform 2.4s cubic-bezier(.4,0,.9,.6),filter 1.6s}
 h1{margin:0;display:flex;flex-direction:column;align-items:center;font:inherit}
@@ -134,3 +134,6 @@ a.stone{display:flex;align-items:center;justify-content:center;text-decoration:n
 #pic{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 70%}.up #pic{height:52vh;height:52dvh}
 @media(prefers-reduced-motion:reduce){#dusk .fire,.mark::after,#note{animation:none}#scroll,#tale{--t:.01s}#veil,.lit #veil{transition-duration:.12s}}
 @media(max-height:480px){#tale .words{max-height:calc(100dvh - 40px)}#note{padding:22px 34px 20px}#nmark{zoom:.7}}
+
+/* the way back out: found on the stone, or by keyboard */
+#home{position:fixed;left:18px;bottom:18px;width:54px;height:54px;opacity:0;pointer-events:none}#home i{display:block;width:44px;height:40px;margin:7px 5px;background:url(look/mark.webp) 50%/contain no-repeat}.in #home:focus-visible{opacity:1}body:not(.in) #home{visibility:hidden}

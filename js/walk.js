@@ -87,5 +87,6 @@ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],sub=(a,b)=>a.map((v,i)=>v-b[i]),c
 const ray=(cam,asp,x,y)=>{const f=nr(sub(cam.at,cam.eye)),r=nr(cr(f,[0,1,0])),u=cr(r,f),X=(x-cam.ox)*cam.tan*asp,Y=(y-cam.oy)*cam.tan;return nr(f.map((v,i)=>v+r[i]*X+u[i]*Y))};
 // which painting is on that line, and how far
 const pick=(cam,frames,d,reach=15)=>{let best=-1,bt=reach;frames.forEach((q,i)=>{const k=dot(d,q.f);if(k>-.02)return;const t=dot(sub(q.pos,cam.eye),q.f)/k;if(t<0||t>bt)return;const h=sub(cam.eye.map((v,j)=>v+d[j]*t),q.pos);if(Math.abs(dot(h,q.r))<q.w/2+.10&&Math.abs(h[1])<q.h/2+.10){best=i;bt=t}});return{i:best,t:bt}};
-return{make,nod,stand,between,ray,pick,ease,clamp,mix,turnTo}})();
+const unit=c=>{const d=[0,1,2].map(k=>c.at[k]-c.eye[k]),l=Math.hypot(...d)||1;return d.map(v=>v/l)};
+return{make,EYE,unit,nod,stand,between,ray,pick,ease,clamp,mix,turnTo}})();
 if(typeof module!=='undefined')module.exports=Walk;
